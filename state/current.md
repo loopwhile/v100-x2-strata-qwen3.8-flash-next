@@ -22,6 +22,19 @@ The prior `S11X-D2` containers (`s11x-d2-20261119T095616`, `sha256:26d2bbfe67bc.
 `p520-llm-{a,b}-archive-s10-d4-20261111T012331` with `results/stage10-preparation/draft-data/dflash2`
 untouched for rollback.
 
+## Post-Promotion Context-Length & 2-GPU Layer-Split Measurements — 2026-12-01 KST
+
+Single-batch (`--prompt-cache 0`, 128K server context) measurements under the promoted `S12-C1T` recipe (`0.1.67` + `d1/d2/d3`, DFlash2 `--spec 8 --draft-conf 0.7`, `--prefill auto:8192`, 14 env overrides), with `p520-llm-a/b` serving contract unchanged and all test containers stopped cleanly at rest; see [2026-12-01 follow-up summary](../artifacts/stage12-followup-20261201/summary.md):
+
+| Topology | Run ID | Length | Prefill (tok/s) | Decode (tok/s) | TTFT (s) | Notes |
+|---|---|---|---:|---:|---:|---|
+| Dual-Agent (1 GPU each) | `len-20261201T232216` | 32K (`28,663`/`28,664`) | `954.7 / 960.9` | `41.8 / 47.6` | `30.15 / 29.96` | Warm cache |
+| Dual-Agent (1 GPU each) | `len-20261201T232216` | 64K (`61,431`) | `1028.2 / 1039.3` | `47.5 / 46.6` | `59.90 / 59.27` | Warm cache |
+| Dual-Agent (1 GPU each) | `noise-20261201T231243` | 128K (`126,967`/`126,968`) | `883.8 / 889.3` | `43.5 / 45.9` | `143.90 / 143.01` | Cold cache post-reboot (~24 GB read/agent) |
+| **Solo 2-GPU Split** (`--layer-split auto`, `K=26`) | `split-20261201T233451` | 32K (`28,663`) | **`1394.8`** | **`81.8`** | **`20.65`** | Expert hit `99.0%` |
+| **Solo 2-GPU Split** (`--layer-split auto`, `K=26`) | `split-20261201T233451` | 64K (`61,431`) | **`1587.1`** | **`82.9`** | **`38.84`** | Expert hit `98.9%` |
+| **Solo 2-GPU Split** (`--layer-split auto`, `K=26`) | `split-20261201T233451` | 128K (`126,967`) | **`1698.5`** | **`85.5`** | **`74.94`** | Expert hit `98.7%` |
+
 ## Stage 11X Follow-up Summary — 2026-11-19 KST (`S11X-D2` Promoted)
 
 | Arm | Run ID | Prefill A / B (tok/s) | Decode A / B (tok/s) | TTFT A / B (s) | Verdict |

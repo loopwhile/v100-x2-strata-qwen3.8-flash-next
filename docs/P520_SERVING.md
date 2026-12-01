@@ -146,3 +146,10 @@ Historical serving/experiment containers, images, model assets, experiment IDs,
 GPU power/clock policies and the SSH tunnel are preserved. This deployment uses
 health checks and short API smoke requests; it runs no archived C2 benchmark
 and makes no additional throughput or semantic-quality claim.
+
+For post-promotion 32K/64K/128K context-length scaling and an isolated single-agent
+2-GPU `--layer-split auto` benchmark (`split-20261201T233451`, up to `1698.5 tok/s`
+prefill and `85.5 tok/s` decode at 128K), see
+[2026-12-01 follow-up summary](../artifacts/stage12-followup-20261201/summary.md).
+The live operating pair (`p520-llm-a` / `p520-llm-b`) remains unchanged as two
+independent single-GPU 128K agents.

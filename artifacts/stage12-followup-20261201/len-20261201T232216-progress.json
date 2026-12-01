@@ -1,0 +1,53 @@
+{
+  "id": "len-20261201T232216",
+  "arm": "S12-LEN",
+  "started": "2026-12-01T23:22:16.693323+09:00",
+  "batches": [
+    {
+      "phase": "batch-32k",
+      "context_tokens": 32768,
+      "metrics": [
+        {
+          "label": "A",
+          "prompt_tokens": 28663,
+          "output_tokens": 1591,
+          "prefill_tok_s": 954.7,
+          "decode_tok_s": 41.8,
+          "ttft_s": 30.147486080000363
+        },
+        {
+          "label": "B",
+          "prompt_tokens": 28664,
+          "output_tokens": 2315,
+          "prefill_tok_s": 960.9,
+          "decode_tok_s": 47.6,
+          "ttft_s": 29.95873058799998
+        }
+      ]
+    },
+    {
+      "phase": "batch-64k",
+      "context_tokens": 65536,
+      "metrics": [
+        {
+          "label": "A",
+          "prompt_tokens": 61431,
+          "output_tokens": 1374,
+          "prefill_tok_s": 1028.2,
+          "decode_tok_s": 47.5,
+          "ttft_s": 59.90492928599997
+        },
+        {
+          "label": "B",
+          "prompt_tokens": 61431,
+          "output_tokens": 1904,
+          "prefill_tok_s": 1039.3,
+          "decode_tok_s": 46.6,
+          "ttft_s": 59.267555535000156
+        }
+      ]
+    }
+  ],
+  "finished": "2026-12-01T23:26:00.366539+09:00",
+  "verdict": "PASS"
+}

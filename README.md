@@ -1,13 +1,21 @@
 # Qwen3.8-Flash-Next on Dual Tesla V100 GPUs with Strata
 
-> **Current serving (2026-11-19):** user-promoted **`S11X-D2`** (`strata-v100:stage11x-d2`,
-> release `s11x-d2-20261119T095616`) runs live on fixed container/API model IDs `p520-llm-a`
-> and `p520-llm-b`, retaining P520 8080/8081 and ThinkPad 18080/18081. Concurrent 128K C2
-> medians: **Prefill `1032.6 / 1037.0 tok/s`, Decode `37.1 / 41.0 tok/s`**. Prior `S10-D4`
-> containers (`s10-d4-20261111T012331`) remain preserved stopped for rollback.
+> **Current serving (2026-11-25):** user-promoted **`S12-C1T`** (`strata-v100:stage12-0.1.67-c1`,
+> release `s12-c1t-20261125T230758`) is deployed on fixed container/API model IDs `p520-llm-a`
+> and `p520-llm-b` (stopped cleanly at rest per user preference), retaining P520 8080/8081 and
+> ThinkPad 18080/18081. Concurrent 128K C2 medians: **Prefill `1039.4 / 1046.8 tok/s`,
+> Decode `41.3 / 45.2 tok/s`** (`4/4 A & 4/4 B` semantic quality PASS). Prior `S11X-D2` and `S10-D4`
+> containers remain preserved stopped for rollback.
 > [Start/stop/status and upgrade/rollback guide](docs/P520_SERVING.md) ·
-> [2026-11-19 deployment receipt](artifacts/p520-serving-20261119/summary.md) ·
-> [Stage 11X summary](artifacts/stage11x-results-20261119/summary.md).
+> [2026-11-25 deployment receipt](artifacts/p520-serving-20261125/summary.md) ·
+> [Stage 12 final review](docs/STAGE12_FINAL_REVIEW.md).
+>
+> **2026-12-01 follow-up (single-batch scaling & 2-GPU split):** Under the same `S12-C1T` recipe
+> (`--prompt-cache 0`, 128K context), dual-agent `32K/64K` measured `954.7/960.9` & `1028.2/1039.3 tok/s`
+> prefill (`41.8/47.6` & `47.5/46.6 tok/s` decode); an isolated **single-agent 2-GPU `--layer-split auto`**
+> run (`K=26`, `98.7–99.0%` expert cache hit) reached **Prefill `1394.8 / 1587.1 / 1698.5 tok/s`**,
+> **Decode `81.8 / 82.9 / 85.5 tok/s`**, and **TTFT `20.65 / 38.84 / 74.94 s`** across `32K / 64K / 128K`.
+> [2026-12-01 summary](artifacts/stage12-followup-20261201/summary.md).
 
 A reproducible deployment and benchmarking project for running **Qwen3.8-Flash-Next** on a Lenovo ThinkStation P520 equipped with two NVIDIA Tesla V100 16 GB GPUs.
 
