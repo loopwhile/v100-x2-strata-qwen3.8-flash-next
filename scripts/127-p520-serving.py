@@ -239,7 +239,7 @@ def main():
     parser.add_argument("action", choices=["prepare", "install", "start", "stop", "status", "check"])
     parser.add_argument("--release", type=Path)
     args = parser.parse_args()
-    assert socket.gethostname() == "p520-llm", "Run through ssh p520"
+    assert socket.gethostname() == "p520-llm", "Run directly on P520"
     if args.action == "prepare":
         prepare()
     elif args.action == "install":

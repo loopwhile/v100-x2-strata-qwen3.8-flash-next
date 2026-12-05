@@ -100,7 +100,7 @@ K20 실측 사례: Gemma 128K PP +29.55%, Inkling 64K TG +22.74%, Gyro 32K PP +2
 | 모델 | XXS 또는 S 동일 quant pair, 각각 131072 context / INT8 KV |
 | Prefill | 명시적으로 최대 8192 (bare auto 금지) |
 | Drafter | 기존 DFlash2, fallback none, 초기 spec 8/conf 0.7 |
-| Benchmark | prompt-cache 0, frozen C2, 동일 모델별 파일/설정/입력 |
+| Benchmark | prompt-cache 0, V100-DUAL-GATES-v1 (Phase 2 이후), 동일 모델별 파일/설정/입력 |
 
 초기 XXS 설정 (S에도 호환 및 용량 확인 후 출발점으로 사용; 동일 설정 강제 금지):
 
@@ -137,7 +137,7 @@ STRATA_ROUTE_TAIL_SKIP=7
 - 기존 p520-llm-a/b, P520 8080/8081, ThinkPad 18080/18081, OpenCode stable IDs, strata-tunnel.service, 모델 및 rollback 이미지 모두 불변. 현장 preflight 및 사용자 승인 전 active serving 중단 금지. P520의 프로젝트 checkout에서 직접 개발/실행; ThinkPad는 SSH/API 클라이언트만. 실험 전용 포트/컨테이너/이미지로 격리, historical ID 재사용 금지.
 - 두 quant를 순차 실행하고 기존 후보 종료·VRAM/RAM 상태 확인 후 전환; 불필요한 double mapping/warm cache 혼입 금지. page cache 강제 drop/evict 금지, cold/warm 구분 및 실제 I/O 기록.
 
-## 5. Phase 0 — 통합 Source Audit / Build Framework
+## 5. Phase 0 — 통합 Source Audit / Build Framework (CLOSED)
 
 **S13-A0**: 5개 저장소의 실제 함수/dispatch/quant/shape/ISA/patch 중복을 감사한다. ALREADY-PRESENT / PORTABLE / REIMPLEMENT / MODEL-SPECIFIC / UNSUPPORTED / BLOCKED로 분류. prefill/gemm.cu, prefill.cpp, moe_fused_iq.cu, dequant, iq kernels, verify_kernels.cu, dflash2.cu, qsa_pattn.cu/qsa_prompt_attn.cu, fused_gr.cu, native_dense.cpp, cpu/iq_avx2* 등 실제 pinned 파일 경로 확인.
 
@@ -153,7 +153,7 @@ sm_70 cubin/SASS, CPUID 및 runtime dispatch, parity/oracle, register spill, scr
 
 공통 커널은 ON/OFF 가능한 독립 패치, quant/shape에 따라 기존 fallback 유지. 동일 소스 코드/컴파일 결과를 양쪽에 재사용하고 모델별 실행 설정만 분리. 특정 quant 전용 개발은 실제 미지원/병목이 확인된 경우에만 수행한다.
 
-## 6. Phase 1 — 병목 분석 / 개발 엔진 선택
+## 6. Phase 1 — 병목 분석 / 개발 엔진 선택 (CLOSED)
 
 **S13-P0-XXS / S13-P0-S**: 기존 프로파일과 raw evidence 우선. S12-P0 stock/cold prefill Gate/Up GEMM 36.4%, Dequant 26.8%, QSA Attention 6.6%, Select 4.4%, GDN 4.1%, Copy Wait 2.9%, 나머지 18.8%; 현재 warm 운영의 순수 GPU 시간으로 간주 금지. S11-D4/S6 자료도 S 현재 최적화의 기준이 아님. 짧은 실제 엔진 프로파일로 각 모델별 quant/shape 호출 수와 시간을 갱신하고, 장문 critical path에만 필요한 경우 진단용 128K 최대 1회/quant. 프로파일 결과는 공식 속도 점수 제외.
 
@@ -186,7 +186,7 @@ IQ3_XXS의 실제 48-layer GSQ-RCO Gate/Up 분포: IQ2_XXS 9, IQ2_XS 10, IQ2_S 1
 | S13-P5 | Volta QSA Attention/Select, tiled QK, online softmax, shared-KV, score buffer 최소화 | 장문 KV를 합성/사전 구성한 bounded microbench; QSA geometry와 routing parity |
 | S13-P6 | GDN/HC/GR fusion, shared memory/register 및 launch | 기존 HC_V100/GR_UP75 등 유지, 병목 확인 시만 |
 
-P1/P2/P3 우선, P4–P6는 critical path 및 안전/정확도에 근거해 선택. P100의 1.3–2.1x GEMM 커널 개선 주석은 참고치이고 전체 prefill 배율 아님. S12 stock/cold profile에 Amdahl 가정 적용 시 GEMM/dequant를 각각 2x 개선하면 XXS 평균 약 1525 tok/s라는 이론값(다른 비중 불변, 중첩/전력 미모델링); 현재 모델별 P0 결과로 갱신하며 S에 같은 비율 적용 금지. 양쪽 모델의 실제 지원 shape로 parity/microbench; 유효 후보만 필요한 short dispatch 확인. 개별 패치별 128K 공식 실행 금지.
+Phase 1의 실측대로 M1/M2/M3, D6/D7, H2D/wait 개선을 우선하고, Prefill 커널 내에서는 P1/P2/P3 및 P4를 실제 critical path 및 안전/정확도에 근거해 선택한다. P5/P6는 조건부. P100의 1.3–2.1x GEMM 커널 개선 주석은 참고치이고 전체 prefill 배율 아님. S12 stock/cold profile에 Amdahl 가정 적용 시 GEMM/dequant를 각각 2x 개선하면 XXS 평균 약 1525 tok/s라는 이론값(다른 비중 불변, 중첩/전력 미모델링); 현재 모델별 P0 결과로 갱신하며 S에 같은 비율 적용 금지. 양쪽 모델의 실제 지원 shape로 parity/microbench; 유효 후보만 필요한 short dispatch 확인. 개별 패치별 128K 공식 실행 금지.
 
 ## 9. Phase 4 — Volta Decode Native Kernels (공통 개발)
 
@@ -211,7 +211,7 @@ Spec 8 초과는 실제 build max/verify coverage와 별도 검증 없이는 금
 4. 신규 latency/critical path, 메모리 비용, parity가 유효한 후보만 short benchmark. 모델 간 공통 shape는 microbench 재사용, 서로 다른 format/shape만 추가. 실제 엔진 dispatch는 양쪽 검증.
 5. CANDIDATE/NEUTRAL/REJECT/BLOCKED/SKIPPED 기록. 수치 실패나 회귀, 미발동, 중복은 전체 벤치마크 전에 제거.
 
-커널 시간 20–50% 감소는 탐색 목표, 일률 합격선 아님. 작아도 critical path 전체에 의미 있는 개선은 보존하고 반복 비용보다 예상 효과가 작은 후보는 중단. 타이밍 noise 근처의 후보만 짧은 반복/ON-OFF 대조를 추가. 개별 후보별 128K C2 또는 전 모델 전체 길이 반복 금지.
+커널 시간 20–50% 감소는 탐색 목표, 일률 합격선 아님. 작아도 critical path 전체에 의미 있는 개선은 보존하고 반복 비용보다 예상 효과가 작은 후보는 중단. 타이밍 noise 근처의 후보만 짧은 반복/ON-OFF 대조를 추가. 개별 후보별 G2–G4 또는 전 모델 전체 길이 반복 금지.
 
 Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출력 최대 256, dual 1회, 131072 context/INT8, 동일 quant/DFlash2/route, prompt-cache 0. 장문 Attention/KV는 실제 길이 shape의 bounded microbench 또는 별도 승인된 최소 진단만. Phase 1의 8K 진단은 역사적 결과로 보존한다. G1은 성능 점수 아님. G2–G4는 최종 후보만.
 
@@ -253,8 +253,8 @@ Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출�
 | 0 | A0/A1 | 소스/단위/Parity |
 | 1 | P0-XXS/P0-S, U1/U2 | short profiling / 필요한 장문 진단 |
 | 2 | M1–M3 (공통 구현, XXS/S recipe) | memory/micro/parity/G1 |
-| 3 | P1–P6 (공통) | micro/parity, 유효 후보 short |
-| 4 | D1–D8 (공통) | micro/parity, 유효 후보 short |
+| 3 | P1–P6 (공통) | Micro/Parity, 유효 후보 G1 |
+| 4 | D1–D8 (공통) | Micro/Parity, 유효 후보 G1 |
 | 5 | C1/C2/C3-XXS 및 -S | Micro/Parity/G1; 최종 후보 선별 |
 | 6 | F1-XXS/F1-S | G1 1 + G2 3 + G3 3 + G4 3 per quant |
 | 7 | F2/F3-XXS 및 -S | 최종 품질/안정성 |
