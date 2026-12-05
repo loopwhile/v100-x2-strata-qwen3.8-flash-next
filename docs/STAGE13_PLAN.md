@@ -163,6 +163,8 @@ sm_70 cubin/SASS, CPUID 및 runtime dispatch, parity/oracle, register spill, scr
 
 ## 7. Phase 2 — Memory & Expert Cache (quant별 독립)
 
+세부 실행 계약: [STAGE13_PHASE2_PLAN.md](STAGE13_PHASE2_PLAN.md). M0(실환경 G-series 연동 및 메모리 계측) → M1/M2/M3 → M4(모델별 통합 및 종료). 본 세부 계획 등록은 호스트 실험 또는 운영 변경 승인이 아니다.
+
 K21 방식: 메모리 배치를 먼저 확정하고 커널 개발로 이동. 공통 allocator/staging 개선은 한 번 구현.
 
 | ID | 작업 | 측정/판정 |

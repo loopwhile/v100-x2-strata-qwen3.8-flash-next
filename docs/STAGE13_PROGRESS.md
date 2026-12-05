@@ -4,7 +4,8 @@
 |---|---|---|
 | 0 | 완료 | `5dc47d841194`, [소스 감사](STAGE13_SOURCE_AUDIT.md), [Phase 0 결과](../artifacts/stage13-results-20261205/summary.md) |
 | 1 | 완료 | 두 모델의 P0, U1 이관 및 U2 소스 확인. 공통 개발 기반 0.1.73 + U1 D1/D2/D3. [Phase 1 결과](STAGE13_PHASE1_REPORT.md) |
-| 2–7 | 계획 | [Stage 13 계획](STAGE13_PLAN.md) |
+| 2 | 세부 계획 등록, 실행 승인 대기 | [Phase 2 세부 계획](STAGE13_PHASE2_PLAN.md): M0 → M1/M2/M3 → M4 |
+| 3–7 | 계획 | [Stage 13 계획](STAGE13_PLAN.md) |
 
 P520 운영은 S12-C1T, 두 독립 128K IQ3_XXS 에이전트 구성이다.
 
@@ -20,3 +21,8 @@ P520 운영은 S12-C1T, 두 독립 128K IQ3_XXS 에이전트 구성이다.
 - 사용자 제공 이전 로그: `.work` 34,539 regular files 복사 후 checksum dry-run 차이 없음; `results` 누락 10,293개 이전. 충돌 5개는 `results/thinkpad-conflicts-20261205/`에 별도 보존하고 checksum 비교 차이 없음. 기존 P520 원본과 Phase 0/1 lab 디렉터리는 변경하지 않았다. Phase 1의 이전 ThinkPad 백업은 이제 P520의 동일 repo-relative 경로에도 보존되어 있다. 두 로컬 경로는 별도의 off-host 백업이 아니다.
 - P520 CLI 설치 및 Codex ChatGPT 로그인, Git identity, remote HEAD와 push dry-run 확인됨. ThinkPad p520-resume 제거 확인됨. AGY 인증·실제 새 세션과 ThinkPad 폴더 제거는 사용자 현장 확인 항목이다.
 - 신규 G-series: Micro, Parity, G1 1회, G2/G3/G4 각 3회. [공통 계약](BENCHMARK_PROTOCOL.md). Phase 0/1 결과는 변경하지 않는다. 본 문서 변경은 GPU 실험이나 Phase 2 실행 승인이 아니다.
+
+## 2026-12-05 Phase 2 세부 계획 등록
+
+- [Phase 2 계획](STAGE13_PHASE2_PLAN.md): G-series 실환경 연동 및 안전 계측부터 시작하여 VRAM scratch, expert cost-aware placement, KV/host/page cache/staging을 검증하고 모델별 memory recipe를 통합한다.
+- 문서만 등록했다. 실험, 빌드, 운영 변경, 공식 G-series 장문 추론은 아직 실행하지 않았다. Phase 2 호스트 착수는 별도 승인 필요.
