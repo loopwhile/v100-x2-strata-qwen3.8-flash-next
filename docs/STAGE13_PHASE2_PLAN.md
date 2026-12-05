@@ -7,7 +7,7 @@
 
 ## 1. 목표 및 불변 조건
 
-두 독립 GPU에서 동일 quant의 256K Vision-enabled 에이전트 A/B를 동시 실행하며 IQ3_XXS 및 IQ3_S를 순차 개발한다. Stage 13 최종 목표는 각 모델의 각 에이전트 PP 1500+ / TG 60+ tok/s, G4 TTFT <=85s이다. G1–G4 입력/출력/반복 및 목표 유지. Phase 2는 이를 위한 메모리 기반 연구이며 목표의 달성 보장이나 공식 성능 판정 단계가 아니다.
+두 독립 GPU에서 동일 quant의 256K Vision-enabled 에이전트 A/B를 동시 실행하며 IQ3_XXS 및 IQ3_S를 순차 개발한다. Stage 13 최종 목표는 각 모델의 각 에이전트 PP 1500+ / TG 50+ tok/s, G4 TTFT <=85s이다. 2026-12-06 사용자 지정 TG 목표 개정; PP/TTFT 및 G1–G4 입력/출력/반복 유지. Phase 2는 이를 위한 메모리 기반 연구이며 목표의 달성 보장이나 공식 성능 판정 단계가 아니다.
 
 - P520 전용 checkout, W-2135 6C/12T, RAM 64GB, V100 SXM2 16GB ×2, 150W configured cap, 135–1245 MHz 정책, GPU0/A cpuset 0-2,6-8, GPU1/B 3-5,9-11 불변. RAM/GPU/PSU/OS/sysctl/swap/fan/tunnel 변경 금지.
 - 262144 context, INT8 KV, `--vision` 및 검증된 reader/mmproj/API (CPU 우선), 명시적 prefill auto:8192 최대, prompt-cache 0, DFlash2 spec8/conf0.7 및 fallback none 유지. 기존 route tail skip 7을 동일-route 비교에 유지하되 추가 근사 금지. route=0 품질 참조와 장문 품질은 별도 검증; route 7을 exact routing이라고 부르지 않는다.
@@ -34,7 +34,7 @@
 
 - 이전 .67과 비교의 cache 상태 및 CUPTI 단일 GPU 진단 조건이 달라 인과적 개선율로 사용 금지. 프로세스별 read 합은 host block-device read와 구분한다. PSS와 page cache를 중복 합산하지 않는다. CPU/GPU/PCIe 타이머 중첩을 단순 합산하지 않는다.
 - IQ3_S는 slot 18.5% 감소, miss 약 1.48배, CPU 비용이 높다. 먼저 expert 배치, storage/page fault, H2D/wait 감소를 검증한다. GPU Gate/Up packed-sign의 Phase 1 단일 GPU 진단 전체 decode 시간 감소 상한은 XXS 약 1.3%, S 약 3.3% (해당 kernel 제거 가정). 실제 이득은 더 작을 수 있어 후속 Phase 4로 둔다.
-- 역사적 C2 느린 A: XXS 1039.4 PP/41.3 TG/122.40s; S 893.8 PP/23.3 TG/142.30s. 목표까지 각각 PP +44.3%/+67.8%, TG +45.3%/+157.5%, TTFT -30.6%/-40.0% 필요. TG 시간 24.21→16.67 ms/token, 42.92→16.67 ms/token. 기존 C2와 G4는 output 계약이 다르므로 직접 causal 비교 금지.
+- 역사적 C2 느린 A: XXS 1039.4 PP/41.3 TG/122.40s; S 893.8 PP/23.3 TG/142.30s. 목표까지 각각 PP +44.3%/+67.8%, TG +21.1%/+114.6%, TTFT -30.6%/-40.0% 필요. TG 시간 24.21→20.00 ms/token, 42.92→20.00 ms/token. 기존 C2와 G4는 output 계약이 다르므로 직접 causal 비교 금지.
 - 명목 VRAM 차이 911/905 MiB는 실제 안전 가용량이 아니다. 실제 total/free, late allocation, guard, long-context workspace 확인 전 cache로 전환 금지.
 
 ## 3. 실행 순서

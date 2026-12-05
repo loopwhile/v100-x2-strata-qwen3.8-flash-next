@@ -7,7 +7,8 @@
 - 2026-12-05 작업 환경 개편: P520 단독 개발, 공통 [G-series benchmark](BENCHMARK_PROTOCOL.md)를 Phase 2 이후 적용. Phase 0/1 실측 및 선정 엔진 불변.
 - 2026-12-05 요구사항 개정: 연구/최종 서빙은 각각 262144 context, INT8, 이미지 입력 필수. G1–G4 입력·출력·횟수 및 G4 목표 유지. 기존 운영 S12-C1T 128K는 별도 승격 전 불변.
 - 운영 기준선: S12-C1T (IQ3_XXS), 변경 없음.
-- 개발 목표: IQ3_XXS와 IQ3_S **두 모델 각각** Prefill 1500+ / Decode 60+ tok/s per GPU. 목표는 실측 예측이나 보장값이 아니다.
+- 2026-12-06 사용자 목표 개정: 두 quant 각각 dual-agent G4 TG≥50 tok/s per agent. PP/TTFT/256K/Vision 및 벤치마크 계약은 불변.
+- 개발 목표: IQ3_XXS와 IQ3_S **두 모델 각각** Prefill 1500+ / Decode 50+ tok/s per GPU. 목표는 실측 예측이나 보장값이 아니다.
 - 핵심: 공통 SM70 커널을 한 번 개발하고, 모델별 메모리/dispatch/recipe만 분리한다. Microbenchmark-first; 전체 길이 검증은 최종 선정 구성에 집중한다.
 
 ## 1. 목적과 성공 기준
@@ -16,10 +17,10 @@
 
 | 트랙 | 모델 | A/B 각각 1차 목표 PP/TG | 2차 목표 | 최종 목표 | 추가/도전 목표 |
 |---|---|---:|---:|---:|---:|
-| XXS | IQ3_XXS | 1200/50 | 1350/55 | **1500/60** | 1800/65, 2000/70 |
-| S | IQ3_S | 1200/50 | 1350/55 | **1500/60** | 1800/65, 2000/70 |
+| XXS | IQ3_XXS | 1200/40 | 1350/45 | **1500/50** | 1800/65, 2000/70 |
+| S | IQ3_S | 1200/40 | 1350/45 | **1500/50** | 1800/65, 2000/70 |
 
-단위 tok/s. 두 GPU를 합쳐 하나의 모델을 실행하는 성적이 아니라, 동일 quant의 두 독립 에이전트가 동시에 실행되는 각 모델별 캠페인에서 A/B 각각 목표를 달성해야 한다. 변경하지 않은 G4 입력에서 TTFT 목표는 각각 85초 이하(1차 107초, 2차 95초, 추가 71초, 도전 64초). 최종 평가에서 두 모델 모두 최대 성능을 확보하고 품질·속도·안정성·자원 비용을 비교한다. 목표 미달이라도 실측 개선은 부분 성과로 보존하며 목표를 임의로 낮추지 않는다.
+단위 tok/s. 1차/2차 TG 40/45는 중간 탐색 목표이며 최종 TG 50 이상만 필수다. 추가/도전 목표는 선택적이며 최종 합격 조건이 아니다. 두 GPU를 합쳐 하나의 모델을 실행하는 성적이 아니라, 동일 quant의 두 독립 에이전트가 동시에 실행되는 각 모델별 캠페인에서 A/B 각각 목표를 달성해야 한다. 변경하지 않은 G4 입력에서 TTFT 목표는 각각 85초 이하(1차 107초, 2차 95초, 추가 71초, 도전 64초). 최종 평가에서 두 모델 모두 최대 성능을 확보하고 품질·속도·안정성·자원 비용을 비교한다. 목표 미달이라도 실측 개선은 부분 성과로 보존하며 목표를 임의로 낮추지 않는다.
 
 IQ3_S는 현재 훨씬 낮은 기준선과 큰 전문가/host cache 비용 때문에 더 어려운 트랙이다. RAM 증설이나 context 축소로 목표를 우회하지 않는다. 용량/안전상 불가능한 구성은 BLOCKED로 기록하고 가능한 공통 개발은 계속한다. 혼합 A=XXS/B=S, 4개 모델 동시 로딩, layer split/TP 연구는 범위 밖이다. 두 모델 캠페인은 순차적으로 실행한다.
 
@@ -35,12 +36,12 @@ IQ3_S는 현재 훨씬 낮은 기준선과 큰 전문가/host cache 비용 때�
 
 S11-D4 wall median 276.70s; S12-C1T wall median 165.99s. S11-D4 batch-1 cold prefill 462.1/463.0, warm batch-2/3 약 894–911 tok/s. 기존 S12 32K/64K 실제 입력 약 28663/61431, 128K 약 126967. IQ3_S의 동일 S12 레시피 32K/64K 기준선은 미확인으로 표시한다. 서로 다른 engine, patches, route/defaults, clock(특히 S6), page-cache, draft/output 조건의 역사적 비교는 인과적 커널 개선율이 아니다.
 
-| Quant | 역사적 A/B 중앙값의 평균 PP/TG | 1500/60에 필요한 평균 처리량 증가 | 느린 Agent A 기준 필요 증가 |
+| Quant | 역사적 A/B 중앙값의 평균 PP/TG | 1500/50에 필요한 평균 처리량 증가 | 느린 Agent A 기준 필요 증가 |
 |---|---:|---:|---:|
-| XXS (S12-C1T) | 1043.1/43.25 | +43.8%/+38.7% | +44.3%/+45.3% |
-| S (S11-D4) | 895.9/23.35 | +67.4%/+157.0% | +67.8%/+157.5% |
+| XXS (S12-C1T) | 1043.1/43.25 | +43.8%/+15.6% | +44.3%/+21.1% |
+| S (S11-D4) | 895.9/23.35 | +67.4%/+114.1% | +67.8%/+114.6% |
 
-XXS A는 24.21→16.67 ms/token, S A는 42.92→16.67 ms/token 단축이 필요하다. 커널별 속도 배율의 단순 합산 금지.
+XXS A는 24.21→20.00 ms/token, S A는 42.92→20.00 ms/token 단축이 필요하다. 커널별 속도 배율의 단순 합산 금지.
 
 ### 2.1 현재 운영 이미지와 자산
 
@@ -237,7 +238,7 @@ Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출�
 
 총 20개 유효 dual batch (각 quant G1 승계 가능). G2/G3 actual input 32768/65536; G4 nominal 126976, 실제 126968 (v1의 8-cell 여유를 포함한 고정 입력, v2에서도 증가시키지 않음). G2–G4 실제 output 4096 필수, early EOS/fit/invalid/partial은 비채점 보존, 자동 retry 금지. 원래 C2 workload와 길이/출력 계약이 다르므로 기존 실측은 역사적 참고값만 사용한다. 신규 공식 기준선 재실행을 자동으로 추가하지 않는다.
 
-각 quant의 G2/G3/G4에서 A/B별 3회 유효 중앙값을 보고하고, 특히 G4에서 A/B 각각 PP≥1500/TG≥60/TTFT≤85s 평가. 실제 동시 decode 구간 및 합산 throughput을 계측하고 solo tail 성능과 구분한다. peak-only 성과를 목표 충족으로 취급하지 않는다.
+각 quant의 G2/G3/G4에서 A/B별 3회 유효 중앙값을 보고하고, 특히 G4에서 A/B 각각 PP≥1500/TG≥50/TTFT≤85s 평가. 실제 동시 decode 구간 및 합산 throughput을 계측하고 solo tail 성능과 구분한다. peak-only 성과를 목표 충족으로 취급하지 않는다.
 
 필수 계측: PP/TG/TTFT/wall, overlap, actual input/output, acceptance/accepted per window, expert/KV hits/miss/slots, CPU/GPU wait, full-lifetime GPU temp/power avg/peak/clock, VRAM peak, RSS/PSS/shared pages/MemAvailable/major faults/OS reads/swap/PSI, ECC/Xid/OOM/NaN 및 안전 정책. Warm/Cold와 모델 전환 영향 구분.
 
