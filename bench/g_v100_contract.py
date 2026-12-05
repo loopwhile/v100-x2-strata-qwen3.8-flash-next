@@ -19,7 +19,8 @@ from pathlib import Path
 import c2_v100_contract as c2
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "bench/workloads/v100-gates-v1.json"
+MANIFESTS = {v: ROOT / f"bench/workloads/v100-gates-{v}.json" for v in ("v1", "v2")}
+MANIFEST = MANIFESTS["v2"]
 GATES = ("G1", "G2", "G3", "G4")
 EXPECTED = ((1024, 1024, 256, 1, 1), (32768, 32768, 4096, 4096, 3),
             (65536, 65536, 4096, 4096, 3), (126976, 126968, 4096, 4096, 3))
@@ -47,10 +48,24 @@ def file_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def contract():
-    m = load(MANIFEST)
-    need(m["workload_id"] == "V100-DUAL-GATES-v1", "wrong workload")
-    need(m["context_tokens"] == 131072 and m["strata_context_slack"] == 8, "context contract")
+def manifest_path(m):
+    version = {"V100-DUAL-GATES-v1": "v1", "V100-DUAL-GATES-v2": "v2"}.get(m["workload_id"])
+    need(version is not None, "wrong workload")
+    return MANIFESTS[version]
+
+
+def contract(version="v2"):
+    need(version in MANIFESTS, "unknown contract version")
+    m = load(MANIFESTS[version])
+    need(m["workload_id"] == f"V100-DUAL-GATES-{version}", "wrong workload")
+    need(m["schema_version"] == int(version[1:]), "schema version")
+    expected_context = 262144 if version == "v2" else 131072
+    need(m["context_tokens"] == expected_context and m["strata_context_slack"] == 8, "context contract")
+    need(m.get("vision_required", False) is (version == "v2"), "vision contract")
+    need(m["sampling"] == {"temperature": 0, "top_p": 1, "seed": 520}, "sampling contract")
+    legacy = load(MANIFESTS["v1"])
+    for key in ("g1_instruction", "scored_instruction", "source_manifest", "source_manifest_sha256"):
+        need(m[key] == legacy[key], f"changed workload {key}")
     need(m["prefix_cache"] == 0 and m["prefill_chunk_max"] == 8192 and m["kv"] == "int8", "runtime contract")
     need(tuple(m["gates"]) == GATES, "gate IDs")
     for name, expected in zip(GATES, EXPECTED):
@@ -58,7 +73,7 @@ def contract():
         got = tuple(g[k] for k in ("nominal_input_tokens", "input_tokens", "max_output_tokens",
                                   "min_output_tokens", "repetitions"))
         need(got == expected and g["scored"] == (name != "G1"), f"changed {name} contract")
-        need(g["input_tokens"] + g["max_output_tokens"] + 8 <= 131072, "context overflow")
+        need(g["input_tokens"] + g["max_output_tokens"] + m["strata_context_slack"] <= m["context_tokens"], "context overflow")
     source = ROOT / m["source_manifest"]
     need(file_sha(source) == m["source_manifest_sha256"] == c2.EXPECTED_MANIFEST_SHA256,
          "legacy seed manifest SHA mismatch")
@@ -90,7 +105,7 @@ def calibrate(spec, gate, manifest, tok, template, frontend):
     lo, hi = 0, 1
     while len(make(hi, 0)[1]) <= target:
         lo, hi = hi, hi * 2
-        need(hi <= 131072, "unable to bracket prompt")
+        need(hi <= manifest["context_tokens"], "unable to bracket prompt")
     while lo + 1 < hi:
         mid = (lo + hi) // 2
         if len(make(mid, 0)[1]) <= target:
@@ -128,7 +143,7 @@ def prepare(a, m):
                         ("vocab.json", "merges.txt", "token_type.json", "chat_template.jinja")}
     seed = load(ROOT / m["source_manifest"])
     a.out.mkdir(parents=True, exist_ok=False)
-    meta = {"workload_id": m["workload_id"], "manifest_sha256": file_sha(MANIFEST),
+    meta = {"workload_id": m["workload_id"], "manifest_sha256": file_sha(manifest_path(m)),
             "gate": a.gate, "tokenizer_hashes": tokenizer_hashes, "items": {}}
     for side, spec in zip("ab", seed["requests"]):
         body, ids = calibrate(spec, m["gates"][a.gate], m, tok, template, frontend)
@@ -161,9 +176,20 @@ print(json.dumps(out))
 """
 
 
-def inspect_pair(a):
+def validate_engine_args(argv, m):
+    for k, v in {"--max-context": str(m["context_tokens"]), "--prefill": "auto:8192", "--prompt-cache": "0",
+                 "--kv": "int8", "--draft": "dflash2", "--draft-fallback": "none"}.items():
+        need(argv.count(k) == 1 and argv.index(k) + 1 < len(argv) and argv[argv.index(k) + 1] == v,
+             f"missing/effective flag {k}={v}")
+    if m.get("vision_required"):
+        need(argv.count("--vision") == 1, "vision flag required")
+    need("--layer-split" not in argv and "--mtp" not in argv, "wrong topology or draft")
+
+
+def inspect_pair(a, m=None):
     need(socket.gethostname() == "p520-llm", "run only on P520")
     need(a.execute, "explicit --execute is required")
+    m = m if m is not None else contract()
     need(a.port_a != a.port_b and all(1024 <= p <= 65535 and p not in (8080, 8081, 18080, 18081)
                                       for p in (a.port_a, a.port_b)), "isolated ports required")
     containers = (a.container_a, a.container_b)
@@ -195,10 +221,7 @@ def inspect_pair(a):
         proc = json.loads(command("docker", "exec", containers[i], "python3", "-c", PROBE))
         need(len(proc) == 1, "expected one engine process")
         argv = proc[0]["argv"]
-        for k, v in {"--max-context": "131072", "--prefill": "auto:8192", "--prompt-cache": "0",
-                     "--kv": "int8", "--draft": "dflash2", "--draft-fallback": "none"}.items():
-            need(argv.count(k) == 1 and argv[argv.index(k) + 1] == v, f"missing/effective flag {k}={v}")
-        need("--layer-split" not in argv and "--mtp" not in argv, "wrong topology or draft")
+        validate_engine_args(argv, m)
         actual = command("docker", "exec", containers[i], "sha256sum", argv[0]).split()[0]
         need(actual == a.engine_sha, "engine SHA mismatch")
         receipts[side] = {"container_id": d["Id"], "started_at": d["State"]["StartedAt"],
@@ -209,10 +232,13 @@ def inspect_pair(a):
     return receipts
 
 
-def health(base, model):
+def health(base, model, m=None):
+    m = m if m is not None else contract()
     h = c2.get_json(base + "/health")
     need(h.get("status") == "ok" and h.get("loaded") is True and h.get("model") == model
-         and h.get("max_context") == 131072, f"health/model/context mismatch {base}")
+         and h.get("max_context") == m["context_tokens"], f"health/model/context mismatch {base}")
+    if m.get("vision_required"):
+        need(h.get("images") is True, f"vision health mismatch {base}")
     return h
 
 
@@ -271,7 +297,8 @@ def verdict(gate_id, gate, side, result, last):
 def run(a, m):
     gate = m["gates"][a.gate]
     meta = load(a.prepared / "workload.json")
-    need(meta["manifest_sha256"] == file_sha(MANIFEST) and meta["gate"] == a.gate, "payload contract")
+    need(meta["workload_id"] == m["workload_id"] and meta["manifest_sha256"] == file_sha(manifest_path(m)) and
+         meta["gate"] == a.gate, "payload contract")
     bodies = {}
     for side in "ab":
         body = load(a.prepared / f"payload-{side}.json")
@@ -284,7 +311,7 @@ def run(a, m):
     need(meta["items"]["a"]["token_ids_sha256"] != meta["items"]["b"]["token_ids_sha256"], "same prompts")
     a.out.mkdir(parents=True, exist_ok=False)
     try:
-        receipts = inspect_pair(a)
+        receipts = inspect_pair(a, m)
         save(a.out / "engine-receipts.json", receipts)
         save(a.out / "workload.json", meta)
         bases = {"a": f"http://127.0.0.1:{a.port_a}", "b": f"http://127.0.0.1:{a.port_b}"}
@@ -292,7 +319,7 @@ def run(a, m):
         need(models["a"] != models["b"] and all(a.quant.lower() in name.lower() for name in models.values()),
              "canonical model names must match quant")
         for side in "ab":
-            before = health(bases[side], models[side])
+            before = health(bases[side], models[side], m)
             metrics = c2.get_json(bases[side] + "/metrics")
             need(not metrics.get("requests"), "fresh process with no prior requests required")
             save(a.out / f"before-{side}.json", {"health": before, "metrics": metrics})
@@ -337,7 +364,7 @@ def run(a, m):
         answering = sum(overlap_start <= row["t"] <= overlap_end and
                         all(row.get(s, {}).get("phase") == "answering" for s in "ab")
                         for row in samples)
-        summary = {"workload_id": m["workload_id"], "manifest_sha256": file_sha(MANIFEST),
+        summary = {"workload_id": m["workload_id"], "manifest_sha256": file_sha(manifest_path(m)),
                    "gate": a.gate, "recipe": a.recipe, "quant": a.quant,
                    "image_sha": a.image_sha, "engine_sha": a.engine_sha, "prepared": meta,
                    "batch_id": a.out.name, "processes": {s: [receipts[s]["container_id"], receipts[s]["started_at"]]
@@ -348,7 +375,7 @@ def run(a, m):
         for side in "ab":
             result = results[side]
             metrics, last = c2.newest_request(bases[side])
-            post = health(bases[side], models[side])
+            post = health(bases[side], models[side], m)
             save(a.out / f"after-{side}.json", {"metrics": metrics, "health": post})
             summary["agents"][side] = {"pass": verdict(a.gate, gate, side, result, last),
                                       "prompt_tokens": result["usage"].get("prompt_tokens"),
@@ -377,7 +404,7 @@ def summarize(a, m):
     first = rows[0]
     keys = ("workload_id", "manifest_sha256", "gate", "recipe", "quant", "image_sha", "engine_sha", "prepared")
     need(all(row["verdict"] == "MECHANICAL_PASS_NOT_OFFICIAL" and row["gate"] == a.gate and
-             row["manifest_sha256"] == file_sha(MANIFEST) and
+             row["workload_id"] == m["workload_id"] and row["manifest_sha256"] == file_sha(manifest_path(m)) and
              all(row[key] == first[key] for key in keys) for row in rows), "mismatched or invalid batches")
     need(len({row["batch_id"] for row in rows}) == len(rows), "duplicate batch")
     for side in "ab":
@@ -393,6 +420,7 @@ def summarize(a, m):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--contract", choices=("v1", "v2"), default="v2", help="serving envelope version; v2 is current")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("plan", help="validate and print offline matrix")
     p = sub.add_parser("prepare")
@@ -418,9 +446,10 @@ def main():
     p.add_argument("--gate", choices=GATES, required=True)
     p.add_argument("summaries", nargs="+", type=Path)
     a = parser.parse_args()
-    m = contract()
+    m = contract(a.contract)
     if a.action == "plan":
-        print(json.dumps({"workload_id": m["workload_id"], "manifest_sha256": file_sha(MANIFEST),
+        print(json.dumps({"workload_id": m["workload_id"], "manifest_sha256": file_sha(manifest_path(m)),
+                          "context_tokens": m["context_tokens"], "vision_required": m.get("vision_required", False),
                           "gates": m["gates"], "batches_per_recipe": sum(g["repetitions"] for g in m["gates"].values()),
                           "gpu_execution": False}, indent=2))
     elif a.action == "prepare":
