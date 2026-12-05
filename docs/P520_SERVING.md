@@ -36,26 +36,28 @@ Qwen model-name pattern to select DFlash2. `/health` reports the canonical name;
 request using `p520-llm-a/b` report that same alias. This separates client names
 from model-family detection without patching the engine or server.
 
-## Daily commands from ThinkPad
+## Daily commands on P520
 
 ```bash
-# Start both and wait for health, model IDs and the effective D4 engine flags.
-ssh p520 'cd ~/v100-x2-strata-qwen3.8-flash-next && python3 scripts/127-p520-serving.py start'
+# On P520, from the repository checkout.
+cd ~/v100-x2-strata-qwen3.8-flash-next
+# Start both and wait for health, model IDs and effective engine flags.
+python3 scripts/127-p520-serving.py start
 
 # State, including stopped containers.
-ssh p520 'docker ps -a --filter name=p520-llm-'
+docker ps -a --filter name=p520-llm-
 
 # Stop; retain the containers and all release files.
-ssh p520 'docker stop -t 30 p520-llm-a p520-llm-b'
+docker stop -t 30 p520-llm-a p520-llm-b
 
 # Logs (A; substitute b for B).
-ssh p520 'docker logs --tail 100 -f p520-llm-a'
+docker logs --tail 100 -f p520-llm-a
 
 # Full configuration and health checks without inference.
-ssh p520 'cd ~/v100-x2-strata-qwen3.8-flash-next && python3 scripts/127-p520-serving.py check'
+python3 scripts/127-p520-serving.py check
 
-# Unchanged tunnel service.
-systemctl --user status strata-tunnel
+# On ThinkPad only: unchanged tunnel service (not a P520 command).
+# systemctl --user status strata-tunnel
 ```
 
 On P520 itself, `docker start p520-llm-a p520-llm-b` also works. Allow model
@@ -125,19 +127,17 @@ Do not install a new engine by mutating files inside an existing container.
 Stop active `S12-C1T` serving:
 
 ```bash
-ssh p520 'docker stop -t 30 p520-llm-a p520-llm-b'
+docker stop -t 30 p520-llm-a p520-llm-b
 ```
 
 Full rollback to the preserved `S11X-D2` pair (only if needed):
 
 ```bash
-ssh p520 '
 docker stop -t 30 p520-llm-a p520-llm-b
 docker rename p520-llm-a p520-llm-a-rollback-s12-c1t
 docker rename p520-llm-b p520-llm-b-rollback-s12-c1t
 docker rename p520-llm-a-archive-s11x-d2-20261119T095616 p520-llm-a
 docker rename p520-llm-b-archive-s11x-d2-20261119T095616 p520-llm-b
-'
 ```
 
 ThinkPad OpenCode files are backed up next to the originals before the one-time

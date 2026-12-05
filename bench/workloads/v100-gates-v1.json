@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "workload_id": "V100-DUAL-GATES-v1",
+  "context_tokens": 131072,
+  "strata_context_slack": 8,
+  "source_manifest": "bench/workloads/v100-performance-v1.json",
+  "source_manifest_sha256": "e413acced27c1991d76ce2b2df195ff73ce2b4f45853b9676e5b9000ef8503ca",
+  "sampling": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 520
+  },
+  "prefix_cache": 0,
+  "prefill_chunk_max": 8192,
+  "kv": "int8",
+  "gates": {
+    "G1": {
+      "nominal_input_tokens": 1024,
+      "input_tokens": 1024,
+      "max_output_tokens": 256,
+      "min_output_tokens": 1,
+      "repetitions": 1,
+      "scored": false
+    },
+    "G2": {
+      "nominal_input_tokens": 32768,
+      "input_tokens": 32768,
+      "max_output_tokens": 4096,
+      "min_output_tokens": 4096,
+      "repetitions": 3,
+      "scored": true
+    },
+    "G3": {
+      "nominal_input_tokens": 65536,
+      "input_tokens": 65536,
+      "max_output_tokens": 4096,
+      "min_output_tokens": 4096,
+      "repetitions": 3,
+      "scored": true
+    },
+    "G4": {
+      "nominal_input_tokens": 126976,
+      "input_tokens": 126968,
+      "max_output_tokens": 4096,
+      "min_output_tokens": 4096,
+      "repetitions": 3,
+      "scored": true
+    }
+  },
+  "g1_instruction": "Return only the following marker, exactly, without quotes or commentary: {marker}",
+  "scored_instruction": "Review Project {project} only. Write an extensive structured technical review of every distinct component, then detailed design tradeoffs, code examples, edge cases, concurrency, failure recovery, test plans and maintainability recommendations. Continue with concrete examples and additional non-repetitive analysis until the 4096-token generation budget is reached. Do not output a brief summary or finish early."
+}

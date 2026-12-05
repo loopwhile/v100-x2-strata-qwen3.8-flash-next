@@ -4,6 +4,7 @@
 
 - 작성일: 2026-12-05 KST
 - 상태: **Phase 0·1 완료 (2026-12-05 KST)**. 공통 개발 기반은 **0.1.73 + U1 D1/D2/D3**로 선정했다. [Phase 0 결과](../artifacts/stage13-results-20261205/summary.md), [Phase 1 보고서](STAGE13_PHASE1_REPORT.md), [진행 기록](STAGE13_PROGRESS.md). Phase 2 이후 호스트 실행과 운영 승격은 별도 승인.
+- 2026-12-05 작업 환경 개편: P520 단독 개발, 공통 [G-series benchmark](BENCHMARK_PROTOCOL.md)를 Phase 2 이후 적용. Phase 0/1 실측·선정 엔진·목표 불변.
 - 운영 기준선: S12-C1T (IQ3_XXS), 변경 없음.
 - 개발 목표: IQ3_XXS와 IQ3_S **두 모델 각각** Prefill 1500+ / Decode 60+ tok/s per GPU. 목표는 실측 예측이나 보장값이 아니다.
 - 핵심: 공통 SM70 커널을 한 번 개발하고, 모델별 메모리/dispatch/recipe만 분리한다. Microbenchmark-first; 전체 길이 검증은 최종 선정 구성에 집중한다.
@@ -133,7 +134,7 @@ STRATA_ROUTE_TAIL_SKIP=7
 - GPU power/clock/host/BIOS/팬/SSH tunnel/sysctl 변경, RAM 증설, Main KV 정밀도 하향, quant 변경, context 자동 축소, SSD expert spill 또는 새 swap 의존, CUDA 13, SM75+ 명령 가드 우회, W-2135 미지원 AVX512VNNI/VBMI/VPOPCNTDQ 사용 금지.
 - Stage 10 16384 chunk, Stage 12 대형 QSA parity에서 실제 PSU trip. 8192도 새 커널의 순간 전력이 안전함을 보장하지 않는다. single GPU의 작은 shape와 제한 반복부터 단계 상승; 상시 무제한 부하 금지. 기존 qsa_prompt_attn_parity 8192 512 2 안전 범위 참고, bare test 금지. 모든 새 microbench의 크기/반복/실행 동시성 명시. 새 전력 피크/열/clock 변동 기록, configured cap과 순간 센서 peak 구분.
 - OOM/Xid/uncorrected ECC 증가/NaN/garble/SIGILL/PSU trip/열 이상/안전 계측 누락/메모리 가드 위반 시 해당 실행 즉시 중단 및 보존; 동일 위험 설정의 자동 retry 금지.
-- 기존 p520-llm-a/b, P520 8080/8081, ThinkPad 18080/18081, OpenCode stable IDs, strata-tunnel.service, 모델 및 rollback 이미지 모두 불변. 현장 preflight 및 사용자 승인 전 active serving 중단 금지. ThinkPad E14 checkout에서 ssh p520 사용. 실험 전용 포트/컨테이너/이미지로 격리, historical ID 재사용 금지.
+- 기존 p520-llm-a/b, P520 8080/8081, ThinkPad 18080/18081, OpenCode stable IDs, strata-tunnel.service, 모델 및 rollback 이미지 모두 불변. 현장 preflight 및 사용자 승인 전 active serving 중단 금지. P520의 프로젝트 checkout에서 직접 개발/실행; ThinkPad는 SSH/API 클라이언트만. 실험 전용 포트/컨테이너/이미지로 격리, historical ID 재사용 금지.
 - 두 quant를 순차 실행하고 기존 후보 종료·VRAM/RAM 상태 확인 후 전환; 불필요한 double mapping/warm cache 혼입 금지. page cache 강제 drop/evict 금지, cold/warm 구분 및 실제 I/O 기록.
 
 ## 5. Phase 0 — 통합 Source Audit / Build Framework
@@ -212,28 +213,28 @@ Spec 8 초과는 실제 build max/verify coverage와 별도 검증 없이는 금
 
 커널 시간 20–50% 감소는 탐색 목표, 일률 합격선 아님. 작아도 critical path 전체에 의미 있는 개선은 보존하고 반복 비용보다 예상 효과가 작은 후보는 중단. 타이밍 noise 근처의 후보만 짧은 반복/ON-OFF 대조를 추가. 개별 후보별 128K C2 또는 전 모델 전체 길이 반복 금지.
 
-Short 기본: 입력 8192, 출력 256–512, engine max-context 131072, 동일 quant/DFlash2/route, prompt-cache 0, 기본 1회, 단일 GPU 우선. CPU/RAM 경합과 scheduling/메모리 안전에는 dual short 필수. 장문 Attention/KV는 실제 길이 shape의 bounded microbench 또는 필요한 최소 진단만. 기준선 파일/로그, 실제 token 수, cold/warm 구분. 일반 microbench와 short 결과는 공식 C2 순위 제외.
+Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출력 최대 256, dual 1회, 131072 context/INT8, 동일 quant/DFlash2/route, prompt-cache 0. 장문 Attention/KV는 실제 길이 shape의 bounded microbench 또는 별도 승인된 최소 진단만. Phase 1의 8K 진단은 역사적 결과로 보존한다. G1은 성능 점수 아님. G2–G4는 최종 후보만.
 
 ## 11. Phase 5 — 통합 (모델별 recipe 분리)
 
 - **S13-C1-XXS / C1-S**: P1–P6 유효 커널 통합, short/micro.
 - **S13-C2-XXS / C2-S**: D1–D8 유효 커널 통합, short/micro.
 - **S13-C3-XXS / C3-S**: M1–M3 각 모델별 최적 배치 + C1/C2 결합. VRAM/scratch/expert slots, dispatch 충돌, RAM/CPU 경합 및 power/clock 검증. 필요시 짧은 ablation.
-- C1/C2 개별 공식 128K 반복 없음. C3 각 모델 128K C2 1회 선별. 변경 없는 동일 final build/recipe/workload/telemetry에서 공식 기준을 충족하면 F1 첫 결과로 승계하고 재실행하지 않는다.
+- C1/C2 개별 공식 장문 반복 없음. C3는 각 모델의 최종 통합 후보 G1 및 필요한 Micro/Parity로 선별. 동일 final build/recipe/workload/telemetry에서 G1 조건을 충족하면 F1의 G1으로 승계한다. G2–G4는 F1에서만 실행한다.
 - 공통 패치가 한 모델에서만 이득이면 quant/shape guard로 분리. 두 개의 최종 recipe 및 하나의 공통 엔진을 우선 유지한다. 공통화가 손실을 유발하면 근거를 기록하고 성능을 우선한다.
 
 ## 12. Phase 6 — 최종 성능 검증
 
-**S13-F1-XXS / S13-F1-S**: 각 quant별 최종 후보 1개만 공식 길이별 검증 (동일 quant dual agents, frozen C2, max context 131072, prefix reuse 0, 최대 출력 4096 / 최소 1024, fresh process 및 기존 C2 판정).
+**S13-F1-XXS / S13-F1-S**: 각 quant별 최종 후보 1개만 [V100-DUAL-GATES-v1](BENCHMARK_PROTOCOL.md)로 검증한다. 같은 quant의 독립 dual agents, max context 131072, INT8, prompt-cache 0, prefill 최대 8192, 실제 DFlash2/no fallback, fresh processes.
 
-| Quant | 32K (~28663 input) | 64K (~61431 input) | 128K (~126967 input) |
-|---|---:|---:|---:|
-| XXS final | 1회 | 1회 | 3회 |
-| S final | 1회 | 1회 | 3회 |
+| Quant | G1 (1K / 최대 256) | G2 (32K / 4K) | G3 (64K / 4K) | G4 (124K / 4K) |
+|---|---:|---:|---:|---:|
+| XXS final | 1회 | 3회 | 3회 | 3회 |
+| S final | 1회 | 3회 | 3회 | 3회 |
 
-최대 10개의 유효 최종 dual batch(C3 2개 승계 가능). 32K/64K는 길이별 확인용이며 XXS는 기존 12월 1일 단일값과 비교, S는 해당 길이의 기준 실측 없음을 표시하고 신규 absolute 결과 저장; 별도 장문 기준선 재실행 금지. 128K 공식 frozen workload manifest SHA e413acced27c1991d76ce2b2df195ff73ce2b4f45853b9676e5b9000ef8503ca. 실제 token hash/수 및 output/finish 조건 확인, 토크나이저가 다르면 동등성 먼저 확인. Invalid/partial/failed runs 분리, 숨기거나 무제한 retry 금지.
+총 20개 유효 dual batch (각 quant G1 승계 가능). G2/G3 actual input 32768/65536; G4 nominal 126976, 실제 126968 (Strata 8 internal cells). G2–G4 실제 output 4096 필수, early EOS/fit/invalid/partial은 비채점 보존, 자동 retry 금지. 원래 C2 workload와 길이/출력 계약이 다르므로 기존 실측은 역사적 참고값만 사용한다. 신규 공식 기준선 재실행을 자동으로 추가하지 않는다.
 
-각 quant의 128K 3회 유효 중앙값에서 A/B 각각 PP≥1500/TG≥60/TTFT≤85s 평가. 실제 동시 decode 구간 및 합산 throughput도 계측하여 뒤늦게 끝나는 에이전트의 solo tail 성능과 구분; 가능하면 overlap 구간 자체의 60 tok/s도 보고. 통계적 변동/측정 불확실성을 명시. peak-only 성과를 최종 목표로 취급하지 않는다.
+각 quant의 G2/G3/G4에서 A/B별 3회 유효 중앙값을 보고하고, 특히 G4에서 A/B 각각 PP≥1500/TG≥60/TTFT≤85s 평가. 실제 동시 decode 구간 및 합산 throughput을 계측하고 solo tail 성능과 구분한다. peak-only 성과를 목표 충족으로 취급하지 않는다.
 
 필수 계측: PP/TG/TTFT/wall, overlap, actual input/output, acceptance/accepted per window, expert/KV hits/miss/slots, CPU/GPU wait, full-lifetime GPU temp/power avg/peak/clock, VRAM peak, RSS/PSS/shared pages/MemAvailable/major faults/OS reads/swap/PSI, ECC/Xid/OOM/NaN 및 안전 정책. Warm/Cold와 모델 전환 영향 구분.
 
@@ -251,25 +252,16 @@ Short 기본: 입력 8192, 출력 256–512, engine max-context 131072, 동일 q
 |---|---|---|
 | 0 | A0/A1 | 소스/단위/Parity |
 | 1 | P0-XXS/P0-S, U1/U2 | short profiling / 필요한 장문 진단 |
-| 2 | M1–M3 (공통 구현, XXS/S recipe) | memory/micro/short |
+| 2 | M1–M3 (공통 구현, XXS/S recipe) | memory/micro/parity/G1 |
 | 3 | P1–P6 (공통) | micro/parity, 유효 후보 short |
 | 4 | D1–D8 (공통) | micro/parity, 유효 후보 short |
-| 5 | C1/C2/C3-XXS 및 -S | short; C3만 quant당 128K 1회 |
-| 6 | F1-XXS/F1-S | 32K 1 + 64K 1 + 128K 3 per quant |
+| 5 | C1/C2/C3-XXS 및 -S | Micro/Parity/G1; 최종 후보 선별 |
+| 6 | F1-XXS/F1-S | G1 1 + G2 3 + G3 3 + G4 3 per quant |
 | 7 | F2/F3-XXS 및 -S | 최종 품질/안정성 |
 
 ID는 개발 후보이지 모든 항목을 기계적으로 구현/실행하라는 명령이 아니다. 공통 patch ID에 quant/shape/variant 및 실행 ID를 별도 기록. 기존 Stage 2–12는 CLOSED; 신규 시험만 수행.
 
-이전 단일 quant 계획의 순수 테스트 예산 약 40–70분은 가정값이었다. 두 quant로 확대하더라도 공통 microbench/parity를 처음부터 두 번 돌리지 않는다.
-
-| 항목 | 계획 예산 (추정) |
-|---|---:|
-| 공통 소스 관련 unit/parity + 개발 kernel microbench | 20–40분 |
-| 모델별 P0/U/M 및 추가 format/dispatch short | 10–20분 |
-| C1/C2/C3 및 final 길이별 성능 측정 (C3 승계 시) | 20–30분 |
-| **합계** | **50–90분 (약 1–1.5시간)** |
-
-기존 128K wall median만으로 XXS 3회 약 8.3분, S 3회 약 13.8분(성능 개선 시 단축 가능); 32K/64K 각 1회×2, short 및 C3 재사용 조건에 따라 변동. 20–30분 최종/통합 예산은 개선이 있고 C3 승계되는 경우의 계획치이며 느린 S cold I/O, 추가 shape/재검증, C3 변경이 있으면 초과 가능. 개발/컴파일/로딩/품질/장시간 안정성/실패 수정 시간 제외. 고정 시간 제한 아니며 실제 소요시간과 추가 테스트 사유 기록. 안전/정합성 테스트를 시간 때문에 생략하지 않는다.
+기존 50–90분은 구형 C2 및 10개 final batch 기준의 추정이므로 폐기한다. 신규 G-series 최종 검증은 quant별 10개, 두 모델 20개 dual batch (G1 승계 가능)이며 출력 4096 고정으로 종전보다 길 수 있다. 실측 전 정확한 소요시간은 미확인. 공통 Micro/Parity는 중복 실행하지 않고 G1과 필요한 진단으로 개발한다. 컴파일/로딩/품질 및 추가 검증은 별도 기록. 시간을 맞추기 위해 안전/정합성 검사를 생략하지 않는다.
 
 ## 15. 산출물 / 변경 관리
 
@@ -281,7 +273,7 @@ docs/STAGE13_PROGRESS.md
 docs/STAGE13_FINAL_REVIEW.md
 docker/patches/stage13-{m,p,d}*.patch
 bench/stage13-candidates.json
-bench/stage13-context-matrix.json
+bench/workloads/v100-gates-v1.json (공통 계약; 별도 matrix 중복 금지)
 artifacts/stage13-results-YYYYMMDD/
   profiling/{xxs,s}/
   microbenchmarks/
@@ -292,7 +284,7 @@ artifacts/stage13-results-YYYYMMDD/
 results/raw/stage13-*/
 ```
 
-patch별 source SHA/license, 함수, 실제 quant/shape, latency, parity, 실제 dispatch/SASS, register/scratch/VRAM/RAM, power/clock, 채택/폐기 이유. raw logs, config/argv/env, model/draft/engine/image hashes, fixture/prompt hashes와 telemetry를 보존, SHA256 backup 검증. 신규 스크립트 번호는 기존 마지막 번호 확인 후 할당. 공식 CSV/벤치마크 및 이전 패치는 불변; 최종 유효 Stage 13 결과만 quant별 새 ID로 추가. 운영 상태/recipe/AGENTS의 현행 계약은 승격 전 변경하지 않는다.
+patch별 source SHA/license, 함수, 실제 quant/shape, latency, parity, 실제 dispatch/SASS, register/scratch/VRAM/RAM, power/clock, 채택/폐기 이유. raw logs, config/argv/env, model/draft/engine/image hashes, fixture/prompt hashes와 telemetry를 보존, SHA256 backup 검증. 신규 스크립트 번호는 기존 마지막 번호 확인 후 할당. 공식 CSV/벤치마크 및 이전 패치는 불변; 최종 유효 Stage 13 결과만 quant별 새 ID로 추가. 운영 상태/recipe는 승격 전 변경하지 않는다. 공통 개발·측정 계약은 AGENTS.md와 BENCHMARK_PROTOCOL.md에 따른다.
 
 ## 16. 참고 자료
 

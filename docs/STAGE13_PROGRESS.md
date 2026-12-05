@@ -13,3 +13,10 @@ P520 운영은 S12-C1T, 두 독립 128K IQ3_XXS 에이전트 구성이다.
 - .73 이관은 S12 d1의 Phase 1 rebased patch와 기존 d2/d3를 사용한다.
   Phase 1에 사용한 binary SHA-256과 patch SHA-256은 [결과 보고서](STAGE13_PHASE1_REPORT.md)에 있다.
 - 실행 중인 실험은 없다. Phase 2는 별도 승인 후 착수한다.
+
+## 2026-12-05 개발 환경 및 공통 측정 계약 개편
+
+- P520 단독 checkout에서 직접 개발한다. ThinkPad는 SSH/API 클라이언트만 유지한다.
+- 사용자 제공 이전 로그: `.work` 34,539 regular files 복사 후 checksum dry-run 차이 없음; `results` 누락 10,293개 이전. 충돌 5개는 `results/thinkpad-conflicts-20261205/`에 별도 보존하고 checksum 비교 차이 없음. 기존 P520 원본과 Phase 0/1 lab 디렉터리는 변경하지 않았다. Phase 1의 이전 ThinkPad 백업은 이제 P520의 동일 repo-relative 경로에도 보존되어 있다. 두 로컬 경로는 별도의 off-host 백업이 아니다.
+- P520 CLI 설치 및 Codex ChatGPT 로그인, Git identity, remote HEAD와 push dry-run 확인됨. ThinkPad p520-resume 제거 확인됨. AGY 인증·실제 새 세션과 ThinkPad 폴더 제거는 사용자 현장 확인 항목이다.
+- 신규 G-series: Micro, Parity, G1 1회, G2/G3/G4 각 3회. [공통 계약](BENCHMARK_PROTOCOL.md). Phase 0/1 결과는 변경하지 않는다. 본 문서 변경은 GPU 실험이나 Phase 2 실행 승인이 아니다.

@@ -1,5 +1,7 @@
 # Consolidated Dual-V100 128K C2 Benchmark Database
 
+**Historical C2 dataset.** New Stage 13 Phase 2+ measurements use [V100-DUAL-GATES-v1](BENCHMARK_PROTOCOL.md). Fixed 4K output and new input lengths are not equivalent to C2. Do not rewrite or merge historical scores under the new gate labels.
+
 This document aggregates all formal benchmark evaluations, candidate screenings, and hardware telemetry records across **Stages 2 through 11** on the Lenovo ThinkStation P520 (dual Tesla V100 SXM2 16GB, 150W configured power cap, dual independent 131,072-context agents).
 
 - **Repository master CSV dataset:** [`docs/consolidated-benchmarks.csv`](consolidated-benchmarks.csv)
