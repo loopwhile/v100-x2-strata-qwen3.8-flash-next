@@ -1,0 +1,22 @@
+8bf0d1d0e21ffa11ebdc5d38c7459b5bc87f78b93f4320130ccc5cc1879c4cc4  build/strata
+44f6698d0ce1ee2956b7c6b0f4f6d2e3d958944cb7e5dbee04e466b699608c40  tools/build.sh
+90fcd181cf5a7dc8ef760160dfb4fb6a60154121dbd7edb108e12ae8ba2ca9b9  tools/parity.sh
+39cd22d44144367472a02da95180d109ec01da9a5efc21818afbc23277b71ede  tools/gpu-runner.py
+CMAKE_CUDA_ARCHITECTURES:UNINITIALIZED=70
+STRATA_BUILD_TESTS:BOOL=ON
+STRATA_ENABLE_CUDA:BOOL=ON
+STRATA_EXPERIMENTAL_SM60:BOOL=ON
+STRATA_GEOMETRY:STRING=flash_next
+ninja: Entering directory `build'
+ninja: no work to do.
+qsa_prompt_attn
+HMMA.884 1536 		Function : _ZN6strata7kernels51_GLOBAL__N__68ef38f7_18_qsa_prompt_attn_cu_21df52c722prompt_attn_v70_kernelILi0EEEvPKfNS0_12QsaAttnPoolsEPKiS7_iifPfi
+        /*3780*/                   HMMA.884.F32.F32.STEP0 R92, R48.reuse.ROW, R28.reuse.COL, RZ ;       /* 0x0000001c305c7236 */
+iq_kernels
+IDP.4A 82222 		Function : _ZN6strata7kernels46_GLOBAL__N__427e83e7_13_iq_kernels_cu_8289e10f24native_down_multi_kernelILi149ELb1ELb0EEEvPKyPKiS6_S6_PK10block_q8_1NS0_18NativeExpertLayoutEPf
+        /*1260*/                   IDP.4A.S8.S8 R14, R16, R15, RZ ;                                      /* 0x0000000f100e7226 */
+HMMA.884 8640 		Function : _ZN6strata7kernels46_GLOBAL__N__427e83e7_13_iq_kernels_cu_8289e10f10i8h_kernelILi42ELb0EEEvPKyPKiS6_S6_S6_PK10block_q8_1PS7_PfNS0_18NativeExpertLayoutE
+        /*1380*/                   HMMA.884.F32.F32.STEP0 R48, R68.reuse.ROW, R52.reuse.COL, RZ ;        /* 0x0000003444307236 */
+dflash2
+IDP.4A 21600 		Function : _ZN6strata7kernels43_GLOBAL__N__e9fbe772_10_dflash2_cu_cc4876e512gemm8_kernelILi4ELb1ELi2EEEvNS1_7Df2SegsEPKaPKfii
+        /*0d40*/                   IDP.4A.S8.S8 R82, R48, R104.reuse, RZ ;                          /* 0x0000006830527226 */

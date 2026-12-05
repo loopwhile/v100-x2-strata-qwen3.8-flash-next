@@ -1,0 +1,14 @@
+2026-12-05T20:09:34+09:00
+2659e2b4-62f7-4b91-95fb-457aa6f0d335
+/p520-llm-a sha256:33b61b0432e81c44a6d212ca38be46b4191a989a65c4a0141e2cbc9b116f10ec exited 0 /srv/models/strata-data/dflash2:/stage10-data/dflash2
+/p520-llm-b sha256:33b61b0432e81c44a6d212ca38be46b4191a989a65c4a0141e2cbc9b116f10ec exited 0 /srv/models/strata-data/dflash2:/stage10-data/dflash2
+index, memory.used [MiB], temperature.gpu, power.limit [W], clocks.current.sm [MHz], ecc.errors.uncorrected.volatile.total, ecc.errors.uncorrected.aggregate.total
+0, 0 MiB, 37, 150.00 W, 135 MHz, 0, 0
+1, 0 MiB, 36, 150.00 W, 135 MHz, 0, 0
+active
+Dec 05 19:55:20 p520-llm nvidia-smi[2850]: GPU clocks set to "(gpuClkMin 135, gpuClkMax 1245)" for GPU 00000000:65:00.0
+Dec 05 19:55:20 p520-llm nvidia-smi[2903]: GPU clocks set to "(gpuClkMin 135, gpuClkMax 1245)" for GPU 00000000:B3:00.0
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+               total        used        free      shared  buff/cache   available
+Mem:            61Gi       1.8Gi       978Mi       1.7Mi        59Gi        59Gi
+Swap:          4.0Gi        52Ki       4.0Gi

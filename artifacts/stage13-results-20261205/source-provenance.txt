@@ -1,0 +1,36 @@
+
+strata
+781d7d55abe30e99eb9394a8601f68536cf99f6c 96400300b94b1f309160ae0845baf5e8f36643f7
+949b9b0aada7476006469e58ee4ffb0e0f68c2d9137e90a356757b61a09d37f0  .work/stage13/audit/strata/LICENSE
+
+strata-0167
+d46f5f268f8ed797e83a5c63a69bffbd7a581cf6 ac94d63dca450fd38be5c65bf67337c450566428
+949b9b0aada7476006469e58ee4ffb0e0f68c2d9137e90a356757b61a09d37f0  .work/stage13/audit/strata-0167/LICENSE
+
+volta
+12d710983b0452bc9f5347dff30940582b31821a 0b6b6828cc6b9633546864f9648846cd4863f4e3
+949b9b0aada7476006469e58ee4ffb0e0f68c2d9137e90a356757b61a09d37f0  .work/stage13/audit/volta/LICENSE
+
+p100-own
+d14190f5103ed6cd2ab8140946a2e9d18f2856a4 51fcf880d4b090f70262405d70c5b572684ac214
+
+p100-special
+4b921cac67a7cc0e883516bde07c5db7e1838c70 6c5a6bf17d9804a6f74c870622f1ebb6174e7ca4
+2ca1d8e67e064ab1bb4e7bb57d856fa4d30df94a a882df4410d9b3ac0cb23c4b2617dac033f708be
+885473d7b174587a1dd3c4d511d776dd77ccbdde 62ad25e5e307fd893d759ea94d5e4bbac812d838
+117c554a849ee34b46be7055de552d32fb1aa2b1 b2a6d32ea5ae182e8113fbfe98f00a5790b7be6c
+f60fcb314f0e6e58f0609fbcd1b1e83eb263e800 7bd15a7571a4693bd05f4e01d72d3ca9833cee7b
+141910f9e489b2c213cdb64b2ff95bbaaac724aaf8ef5780b4dc4ccd791d5c86  .work/stage13/audit/p100-own/patches/k16/03-p60-iq-dequant-moe-gemm.patch
+c6037313bcdca39a0c95b7803931854a87539a805e3d3801b337c4e086cf09dd  .work/stage13/audit/p100-own/patches/k19/10-k19-p1-fattn-q8-sm60.patch
+8f998ddb0ce087bbef66f1dc6b7f72648f1d96edf0b070c9834d230ad93857b9  .work/stage13/audit/p100-own/patches/k19/12-k19-p2b-sm60-cuda-graphs.patch
+9e9bbf066db90693b4c9e0adbe77cc7ed5f13e853691434919a0a71734b33d9a  .work/stage13/audit/p100-own/patches/k19/13-k19-p3a1-q2-0-dequant-f16.patch
+f728cb7faa890285d5f8fb47529ee290a44313277b349695340a8256599ea76e  .work/stage13/audit/p100-own/patches/k19/14-k19-p3a2-q2-0-mmvq-sm60.patch
+95f6d7a3667f3fe7c4391e3af5b0172c839990034c7786b69b8745fcb519cf45  .work/stage13/audit/p100-own/patches/k19/15-k19-p3a3-iq2-iq3-mmvq-f16-sm60.patch
+ef76fe58524134ed9997d4e760aed41136f7512a6aa99c76651dbf1416d7a2e8  .work/stage13/audit/p100-own/patches/k19/17-k19-p3b-kmic-shinbunbun-wins.patch
+604211de18a7723632fb824b8d57aa0d3d0436f929c27396268a8fec0bd8eedd  .work/stage13/audit/p100-own/patches/k20-polystrata-b2/0001-k20-b2-inkling2-sm60-opt.patch
+3a409aee96e51852ba1ee791ce74c60f28ec6bd368dff17890698ae9c801ae57  .work/stage13/audit/p100-own/patches/k21-llama/20-k21-a1-gemma4-kq-mask-compact.patch
+436a9d7d69e6f7354dcc7054b9b66a110c84a943b38b51692b9c3b969e5f5cdf  .work/stage13/audit/p100-own/patches/k21-llama/21-k21-a2-shared-compute-arena.patch
+f11415c7a44fef1db5593bb3efac42cc4168c6e5853bb6531b75467298c17a32  .work/stage13/audit/p100-special/smart-iq3s/strata-0.2.11-p100.patch
+b1720aab7268735ed7d6201ee6ef4d4f3289119c02157756500f81d97def2318  docker/patches/stage12-d1.patch
+b4ac6b4ff10fd79a0ee7d9225005b5e35a5818d7fdce3e6ded60f53bd43faaad  docker/patches/stage12-d2.patch
+151b96081634c2bd5aded8dea4a518f36d42adc4661f385a7260c4f0ac32bc54  docker/patches/stage12-d3.patch

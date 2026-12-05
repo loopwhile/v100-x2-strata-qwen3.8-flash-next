@@ -3,7 +3,7 @@
 **Dual Tesla V100 SXM2 16GB · Qwen3.8-Flash-Next GSQ-RCO · Dual Independent 128K Agents**
 
 - 작성일: 2026-12-05 KST
-- 상태: **PLANNED — 사용자 승인 연구 범위: 두 양자화의 공동 최적화 계획 등록. 실제 호스트 실행 및 운영 승격은 별도 승인.**
+- 상태: **Phase 0 실행 승인 (2026-12-05 KST)**. [S13-A0 소스 감사](STAGE13_SOURCE_AUDIT.md)와 [Phase 0 결과](../artifacts/stage13-results-20261205/summary.md) 참조. 이후 Phase의 호스트 실행과 운영 승격은 별도 승인.
 - 운영 기준선: S12-C1T (IQ3_XXS), 변경 없음.
 - 개발 목표: IQ3_XXS와 IQ3_S **두 모델 각각** Prefill 1500+ / Decode 60+ tok/s per GPU. 목표는 실측 예측이나 보장값이 아니다.
 - 핵심: 공통 SM70 커널을 한 번 개발하고, 모델별 메모리/dispatch/recipe만 분리한다. Microbenchmark-first; 전체 길이 검증은 최종 선정 구성에 집중한다.
