@@ -1,0 +1,4 @@
+iq2xxs_grid 256 74 8 43 1184 PASS
+iq2s_grid 1024 81 8 43 1296 PASS
+iq3xxs_grid 256 256 4 62 4096 PASS
+iq3s_grid 512 512 1 15 8192 PASS

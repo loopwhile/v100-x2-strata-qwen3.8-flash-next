@@ -1,0 +1,55 @@
+2026-12-05T20:46:07+09:00
+p520-llm
+2659e2b4-62f7-4b91-95fb-457aa6f0d335
+## main...origin/main
+5dc47d841194bb3460594ddf2fa0233804a59533
+/p520-llm-a ce5d59f2d4b1e0645c6c90a9afa5e730c8f07a9ba91414fa6ccf12b304404081 sha256:33b61b0432e81c44a6d212ca38be46b4191a989a65c4a0141e2cbc9b116f10ec exited 0 /srv/models/strata-data/dflash2:/stage10-data/dflash2:rw=false
+/p520-llm-b c32d13e787ff7c6d0b514eb42c441b61123a54d112c663f53fc24f8fb3b19206 sha256:33b61b0432e81c44a6d212ca38be46b4191a989a65c4a0141e2cbc9b116f10ec exited 0 /srv/models/strata-data/dflash2:/stage10-data/dflash2:rw=false
+/p520-llm-a-archive-s11x-d2-20261119T095616 fdc2df3baf23a1d88814344300cb69c0100a6703268b67a362b151357e84b560 sha256:26d2bbfe67bc7cb4e489e6f9283e22bb4cd59c6e9659abf3396caa4f1a4f7f38 exited 0 /home/loopwhile/v100-x2-strata-qwen3.8-flash-next/results/stage10-preparation/draft-data/dflash2:/stage10-data/dflash2:rw=false
+/p520-llm-b-archive-s11x-d2-20261119T095616 460065e8cdf8c20b508ecea04504c12ff1e013feba50626c3795da710292bdfd sha256:26d2bbfe67bc7cb4e489e6f9283e22bb4cd59c6e9659abf3396caa4f1a4f7f38 exited 0 /home/loopwhile/v100-x2-strata-qwen3.8-flash-next/results/stage10-preparation/draft-data/dflash2:/stage10-data/dflash2:rw=false
+/p520-llm-a-archive-s10-d4-20261111T012331 8a05a92bf1c4a5b90fff6ad2b9b68c532897aa892fdf8e6ecca3ea5d135a10c1 sha256:dd8913d85f1811af034b66f3817ec392a82abdd28082e98e8a44b1d826bfea3d exited 0 /home/loopwhile/v100-x2-strata-qwen3.8-flash-next/results/stage10-preparation/draft-data/dflash2:/stage10-data/dflash2:rw=false
+/p520-llm-b-archive-s10-d4-20261111T012331 cc0fd682a6172f90765f732865a715a6295813410c9f5e577a026c201ca15af5 sha256:dd8913d85f1811af034b66f3817ec392a82abdd28082e98e8a44b1d826bfea3d exited 0 /home/loopwhile/v100-x2-strata-qwen3.8-flash-next/results/stage10-preparation/draft-data/dflash2:/stage10-data/dflash2:rw=false
+index, name, memory.used [MiB], temperature.gpu, power.limit [W], clocks.current.sm [MHz], ecc.errors.uncorrected.volatile.total, ecc.errors.uncorrected.aggregate.total
+0, Tesla V100-SXM2-16GB, 0 MiB, 38, 150.00 W, 135 MHz, 0, 0
+1, Tesla V100-SXM2-16GB, 0 MiB, 37, 150.00 W, 135 MHz, 0, 0
+pid, process_name
+active
+Dec 05 19:55:20 p520-llm nvidia-smi[2850]: GPU clocks set to "(gpuClkMin 135, gpuClkMax 1245)" for GPU 00000000:65:00.0
+Dec 05 19:55:20 p520-llm nvidia-smi[2903]: GPU clocks set to "(gpuClkMin 135, gpuClkMax 1245)" for GPU 00000000:B3:00.0
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+               total        used        free      shared  buff/cache   available
+Mem:            61Gi       1.5Gi       5.2Gi       2.2Mi        55Gi        59Gi
+Swap:          4.0Gi        52Ki       4.0Gi
+730d37f3fffa3ff4fc1f2ab71a7308777514d8ec125e7ec0db4baef68a7c2114  build/strata
+8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf  source/terminal/data/expert-profile.bin
+4a42b98220ea7880664002c8edda1563aecbae754b762a2e2f31b2b91ee93ecd  /srv/models/strata-data/dflash2/qwen3.8-flash-next-dflash2.q4_0-selq4.pack
+fe154d77e911c1687fb4a4093df090b65d0e7e90777778fec0da69d02a0ac71c  tools/stage13-u1-d1.patch
+b4ac6b4ff10fd79a0ee7d9225005b5e35a5818d7fdce3e6ded60f53bd43faaad  tools/stage12-d2.patch
+151b96081634c2bd5aded8dea4a518f36d42adc4661f385a7260c4f0ac32bc54  tools/stage12-d3.patch
+49322f54212d51ebb5f72169a0b161b19420d7287549c615c2d33c4d32b3e611  tools/run.py
+3542b68905f1685e1ca919fae3b8a674bca3cfe836f95d9212e1795eae3b3765  tools/stage13-cupti.so
+size-preserved 1538035200 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/dense.bin
+size-preserved 93687 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/index.txt
+size-preserved 3296 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/native_experts.txt
+size-preserved 310 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/conversions.json
+size-preserved 9993 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/tokenizer/chat_template.jinja
+size-preserved 3353258 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/tokenizer/merges.txt
+size-preserved 744960 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/tokenizer/token_type.json
+size-preserved 541 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/tokenizer/tokenizer.json
+size-preserved 5737005 /srv/models/strata-iq3xxs/pack/iq3_xxs-native/tokenizer/vocab.json
+size-preserved 28800138432 /srv/models/strata-iq3xxs/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf
+size-preserved 47039860096 /srv/models/strata-iq3xxs/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf
+size-preserved 1538035200 /srv/models/strata-iq3s/pack/iq3_s-native/dense.bin
+size-preserved 93685 /srv/models/strata-iq3s/pack/iq3_s-native/index.txt
+size-preserved 306 /srv/models/strata-iq3s/pack/iq3_s-native/conversions.json
+size-preserved 3304 /srv/models/strata-iq3s/pack/iq3_s-native/native_experts.txt
+size-preserved 9993 /srv/models/strata-iq3s/pack/iq3_s-native/tokenizer/chat_template.jinja
+size-preserved 3353258 /srv/models/strata-iq3s/pack/iq3_s-native/tokenizer/merges.txt
+size-preserved 541 /srv/models/strata-iq3s/pack/iq3_s-native/tokenizer/tokenizer.json
+size-preserved 744960 /srv/models/strata-iq3s/pack/iq3_s-native/tokenizer/token_type.json
+size-preserved 5737005 /srv/models/strata-iq3s/pack/iq3_s-native/tokenizer/vocab.json
+size-preserved 339694592 /srv/models/strata-data/dflash2/qwen3.8-flash-next-dflash2.q4_0-selq4.pack
+size-preserved 425196 /srv/models/strata-data/dflash2/draft_vocab.bin
+size-preserved 522458112 /srv/models/strata-data/dflash2/qwen3.8-flash-next-dflash2.q4_0.pack
+size-preserved 54817524224 /srv/models/strata-iq3s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+size-preserved 28800138432 /srv/models/strata-iq3s/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf

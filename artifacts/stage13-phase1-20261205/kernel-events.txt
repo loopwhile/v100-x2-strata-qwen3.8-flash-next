@@ -1,0 +1,1 @@
+Dec 05 20:37:35 p520-llm kernel: strata[27784]: segfault at 727000000000 ip 0000727037908a24 sp 00007270319cd5f0 error 4 in libcupti.so.2025.2.1[107a24,7270378b7000+409000] likely on CPU 6 (core 0, socket 0)

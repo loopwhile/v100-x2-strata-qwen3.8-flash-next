@@ -48,4 +48,8 @@ K20-B2의 `src/poly/hgemm_sm60.cu`와 `kernels_inkling2.cu` 및 외부 저장소
 | IQ3_XXS | IQ2_XXS 9, IQ2_XS 10, IQ2_S 10, IQ3_XXS 6, IQ3_S 13 | Q2_0 30, IQ4_NL 18 |
 | IQ3_S | IQ2_S 20, IQ3_XXS 17, IQ3_S 10, IQ4_XS 1 | Q2_0 9, IQ4_NL 39 |
 
-Gate/Up row stride는 각각 IQ2_XXS 660 B, IQ2_XS 740 B, IQ2_S 820 B, IQ3_XXS 980 B, IQ3_S 1,100 B, IQ4_XS 1,360 B다. Down은 Q2_0 180 B, IQ4_NL 360 B다. 관측된 조합은 XXS 10개, S 7개, 합집합 **11개**다. IQ4_XS/IQ4_NL은 S 전용이며 S에서 Q2_0 down만 최적화하면 9개 layer가 직접 대상이다. 각 조합의 실제 호출 횟수와 latency는 Phase 1 계측이 필요하다. 별도 expert profile 파일은 두 활성 모델 트리 및 백업의 확인 범위에서 찾지 못했다. [레이어별 레이아웃](../artifacts/stage13-results-20261205/expert-layout.csv).
+Gate/Up row stride는 각각 IQ2_XXS 660 B, IQ2_XS 740 B, IQ2_S 820 B, IQ3_XXS 980 B, IQ3_S 1,100 B, IQ4_XS 1,360 B다. Down은 Q2_0 180 B, IQ4_NL 360 B다. 관측된 조합은 XXS 10개, S 7개, 합집합 **11개**다. IQ4_XS Gate/Up은 IQ3_S에만 1개 layer가 있다. IQ4_NL Down은 IQ3_XXS 18개, IQ3_S 39개 layer에서 사용한다. IQ3_S에서 Q2_0 Down만 최적화하면 9개 layer가 직접 대상이다. 각 조합의 실제 호출 횟수와 latency는 Phase 1 계측이 필요하다. 별도 expert profile 파일은 두 활성 모델 트리 및 백업의 확인 범위에서 찾지 못했다. [레이어별 레이아웃](../artifacts/stage13-results-20261205/expert-layout.csv).
+
+## Phase 1 후속 검증
+
+0.1.73에서 PathC7의 두 충돌을 해결했고 Stage 12 d2/d3를 그대로 적용했다. 두 모델의 실제 dispatch 환경과 호출 계측을 확보했다. 현장 expert profile은 운영 이미지에 번들된 `/opt/strata/data/expert-profile.bin`이며, Phase 1에서 두 후보가 같은 파일을 사용했다. 0.1.73 이관본을 공통 개발 기반으로 선정했다. [Phase 1 보고서](STAGE13_PHASE1_REPORT.md).

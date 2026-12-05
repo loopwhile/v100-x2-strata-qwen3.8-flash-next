@@ -22,6 +22,14 @@ The prior `S11X-D2` containers (`s11x-d2-20261119T095616`, `sha256:26d2bbfe67bc.
 `p520-llm-{a,b}-archive-s10-d4-20261111T012331` with `results/stage10-preparation/draft-data/dflash2`
 untouched for rollback.
 
+## Stage 13 Phase 1 (2026-12-05 KST)
+
+Phase 1을 종료했다. 두 모델의 short 프로파일과 이관 검증 후 `0.1.73 + U1 D1/D2/D3`를
+공통 개발 기반으로 선정했다. 운영 S12-C1T A/B는 정상 종료된 상태이며 P520 GPU는 유휴 상태다.
+진행 중인 실험은 없다. Phase 2는 별도 승인 범위다.
+P520 원본은 `~/stage13-phase1-20261205/`, ThinkPad 백업은
+`results/raw/stage13-phase1-20261205/p520/`이다. [Phase 1 보고서](../docs/STAGE13_PHASE1_REPORT.md).
+
 ## Post-Promotion Context-Length & 2-GPU Layer-Split Measurements — 2026-12-01 KST
 
 Single-batch (`--prompt-cache 0`, 128K server context) measurements under the promoted `S12-C1T` recipe (`0.1.67` + `d1/d2/d3`, DFlash2 `--spec 8 --draft-conf 0.7`, `--prefill auto:8192`, 14 env overrides), with `p520-llm-a/b` serving contract unchanged and all test containers stopped cleanly at rest; see [2026-12-01 follow-up summary](../artifacts/stage12-followup-20261201/summary.md):

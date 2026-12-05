@@ -1,0 +1,5 @@
+model	phase	window_ms	kernel_union_ms	h2d_union_ms	kernel_h2d_overlap_ms	kernel_excl_wait_union_ms	kernel_excl_wait_h2d_overlap_ms
+IQ3_XXS	prefill	50517.247	5269.259	3458.864	1597.524	5089.458	1597.524
+IQ3_XXS	decode	26668.376	24195.153	1210.644	791.967	3958.211	131.663
+IQ3_S	prefill	20190.576	5224.249	4038.518	1426.283	5176.309	1426.283
+IQ3_S	decode	12438.506	10756.509	5314.382	4409.71	3906.973	1645.509

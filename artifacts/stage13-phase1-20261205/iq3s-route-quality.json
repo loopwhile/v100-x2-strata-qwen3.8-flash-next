@@ -1,0 +1,50 @@
+{
+  "s13-a-s-route0-20261205": {
+    "engine": "0.1.67",
+    "route": 0,
+    "expected": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "prompt": "Read these log entries: A = VOLTA-7913, B = TITAN-4428, C = STRATA-9051. Return only a JSON object with three keys. Set alpha to the full code after A =, beta to the full code after B =, and gamma to the full code after C =. Copy every hyphen and digit. The letters A, B, and C are labels, and must not be the values.",
+    "actual": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "passed": true
+  },
+  "s13-p0-s-activity-20261205": {
+    "engine": "0.1.67",
+    "route": 7,
+    "expected": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "prompt": "Read these log entries: A = VOLTA-7913, B = TITAN-4428, C = STRATA-9051. Return only a JSON object with three keys. Set alpha to the full code after A =, beta to the full code after B =, and gamma to the full code after C =. Copy every hyphen and digit. The letters A, B, and C are labels, and must not be the values.",
+    "actual": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "passed": true
+  },
+  "s13-b-s-quality-20261205": {
+    "engine": "0.1.73",
+    "route": 7,
+    "expected": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "prompt": "Read these log entries: A = VOLTA-7913, B = TITAN-4428, C = STRATA-9051. Return only a JSON object with three keys. Set alpha to the full code after A =, beta to the full code after B =, and gamma to the full code after C =. Copy every hyphen and digit. The letters A, B, and C are labels, and must not be the values.",
+    "actual": {
+      "alpha": "VOLTA-7913",
+      "beta": "TITAN-4428",
+      "gamma": "STRATA-9051"
+    },
+    "passed": true
+  }
+}
