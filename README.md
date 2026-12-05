@@ -9,7 +9,8 @@ A reproducible Volta inference and kernel optimization project for Lenovo ThinkS
 | CPU / RAM | Xeon W-2135, 6C/12T; 64 GB |
 | GPUs | Tesla V100 SXM2 16 GB ×2, 150 W configured cap each, 135–1245 MHz |
 | Production | S12-C1T, IQ3_XXS, Strata 0.1.67 + d1/d2/d3, stock DFlash2 |
-| Topology | GPU0/A and GPU1/B independent 128K INT8 agents |
+| Production topology | GPU0/A and GPU1/B independent 128K INT8 agents |
+| Stage 13 target | Independent 256K INT8 agents ×2, image input enabled (CPU vision first) |
 | Research | Stage 13, IQ3_XXS and IQ3_S, shared Volta kernels |
 | Research base | 0.1.73 + U1 D1/D2/D3; Phase 0–1 complete, Phase 2 pending approval |
 
@@ -51,7 +52,7 @@ Keep the existing tunnel, aliases, production and rollback assets unchanged. Exa
 ## Research and measurement
 
 - [Stage 13 plan](docs/STAGE13_PLAN.md), [progress](docs/STAGE13_PROGRESS.md), [source audit](docs/STAGE13_SOURCE_AUDIT.md), [Phase 1 report](docs/STAGE13_PHASE1_REPORT.md).
-- [Common G-series benchmark protocol](docs/BENCHMARK_PROTOCOL.md): Micro → Parity → G1 smoke → final G2/G3/G4. One G1 and three batches at each scored gate per model/recipe. The 124K G4 nominal input is adjusted by 8 internal Strata context cells, not by reducing 4K output.
+- [Common G-series benchmark protocol](docs/BENCHMARK_PROTOCOL.md): Micro → Parity → G1 smoke → final G2/G3/G4. One G1 and three batches at each scored gate per model/recipe. V2 uses the unchanged G-series workloads on 256K vision-enabled serving. G4 stays 126968 actual input + 4096 output; full 256K and image quality/stability are separate checks. [Phase 2 plan](docs/STAGE13_PHASE2_PLAN.md).
 - [Consolidated C2 benchmark database](docs/CONSOLIDATED_BENCHMARKS.md) and [CSV](docs/consolidated-benchmarks.csv) preserve historical results. [December 1 length/split measurements](artifacts/stage12-followup-20261201/summary.md) are separate historical diagnostics.
 - New engines and kernels are developed in isolated builds. Measure real dispatch, parity, cache, CPU/GPU overlap and I/O, and compare only equivalent workload/cache conditions. Do not rerun closed arms or promote based on a speed-only result.
 

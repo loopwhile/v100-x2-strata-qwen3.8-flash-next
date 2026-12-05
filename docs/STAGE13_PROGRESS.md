@@ -4,7 +4,7 @@
 |---|---|---|
 | 0 | 완료 | `5dc47d841194`, [소스 감사](STAGE13_SOURCE_AUDIT.md), [Phase 0 결과](../artifacts/stage13-results-20261205/summary.md) |
 | 1 | 완료 | 두 모델의 P0, U1 이관 및 U2 소스 확인. 공통 개발 기반 0.1.73 + U1 D1/D2/D3. [Phase 1 결과](STAGE13_PHASE1_REPORT.md) |
-| 2 | 세부 계획 등록, 실행 승인 대기 | [Phase 2 세부 계획](STAGE13_PHASE2_PLAN.md): M0 → M1/M2/M3 → M4 |
+| 2 | 세부 계획 등록, 실행 승인 대기 | [Phase 2 세부 계획](STAGE13_PHASE2_PLAN.md): M0 → M1/M2/M3 → MV → M4 |
 | 3–7 | 계획 | [Stage 13 계획](STAGE13_PLAN.md) |
 
 P520 운영은 S12-C1T, 두 독립 128K IQ3_XXS 에이전트 구성이다.
@@ -26,3 +26,9 @@ P520 운영은 S12-C1T, 두 독립 128K IQ3_XXS 에이전트 구성이다.
 
 - [Phase 2 계획](STAGE13_PHASE2_PLAN.md): G-series 실환경 연동 및 안전 계측부터 시작하여 VRAM scratch, expert cost-aware placement, KV/host/page cache/staging을 검증하고 모델별 memory recipe를 통합한다.
 - 문서만 등록했다. 실험, 빌드, 운영 변경, 공식 G-series 장문 추론은 아직 실행하지 않았다. Phase 2 호스트 착수는 별도 승인 필요.
+
+## 2026-12-05 요구사항 개정 — 256K ×2 + Vision
+
+- IQ3_XXS와 IQ3_S 각각 독립 dual 262144 context, INT8, 이미지 인식 필수. CPU vision 우선. 기존 128K S12-C1T 및 Phase 0/1 결과 불변.
+- G-series v2 기본 harness (`0dc38f03cf0c`)는 262144/--vision/API images=true를 강제하며 G1–G4 토큰/반복 동일. v1 보존. MV 및 V1–V6/L1–L4 기능 검증 추가, G5 없음.
+- 신규 offline tests 작성, P520 실행/실제 tokenizer calibration/dual-ready/Vision/실측은 아직 미검증. 호스트 실행 및 운영 승격 별도 승인.

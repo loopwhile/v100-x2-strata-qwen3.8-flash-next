@@ -1,10 +1,11 @@
 # Stage 13 — Volta Native Kernel Optimization (IQ3_XXS + IQ3_S)
 
-**Dual Tesla V100 SXM2 16GB · Qwen3.8-Flash-Next GSQ-RCO · Dual Independent 128K Agents**
+**Dual Tesla V100 SXM2 16GB · Qwen3.8-Flash-Next GSQ-RCO · Dual Independent 256K Vision-enabled Agents**
 
 - 작성일: 2026-12-05 KST
 - 상태: **Phase 0·1 완료 (2026-12-05 KST)**. 공통 개발 기반은 **0.1.73 + U1 D1/D2/D3**로 선정했다. [Phase 0 결과](../artifacts/stage13-results-20261205/summary.md), [Phase 1 보고서](STAGE13_PHASE1_REPORT.md), [진행 기록](STAGE13_PROGRESS.md). Phase 2 이후 호스트 실행과 운영 승격은 별도 승인.
-- 2026-12-05 작업 환경 개편: P520 단독 개발, 공통 [G-series benchmark](BENCHMARK_PROTOCOL.md)를 Phase 2 이후 적용. Phase 0/1 실측·선정 엔진·목표 불변.
+- 2026-12-05 작업 환경 개편: P520 단독 개발, 공통 [G-series benchmark](BENCHMARK_PROTOCOL.md)를 Phase 2 이후 적용. Phase 0/1 실측 및 선정 엔진 불변.
+- 2026-12-05 요구사항 개정: 연구/최종 서빙은 각각 262144 context, INT8, 이미지 입력 필수. G1–G4 입력·출력·횟수 및 G4 목표 유지. 기존 운영 S12-C1T 128K는 별도 승격 전 불변.
 - 운영 기준선: S12-C1T (IQ3_XXS), 변경 없음.
 - 개발 목표: IQ3_XXS와 IQ3_S **두 모델 각각** Prefill 1500+ / Decode 60+ tok/s per GPU. 목표는 실측 예측이나 보장값이 아니다.
 - 핵심: 공통 SM70 커널을 한 번 개발하고, 모델별 메모리/dispatch/recipe만 분리한다. Microbenchmark-first; 전체 길이 검증은 최종 선정 구성에 집중한다.
@@ -18,7 +19,7 @@
 | XXS | IQ3_XXS | 1200/50 | 1350/55 | **1500/60** | 1800/65, 2000/70 |
 | S | IQ3_S | 1200/50 | 1350/55 | **1500/60** | 1800/65, 2000/70 |
 
-단위 tok/s. 두 GPU를 합쳐 하나의 모델을 실행하는 성적이 아니라, 동일 quant의 두 독립 에이전트가 동시에 실행되는 각 모델별 캠페인에서 A/B 각각 목표를 달성해야 한다. 128K TTFT 목표는 각각 85초 이하(1차 107초, 2차 95초, 추가 71초, 도전 64초). 최종 평가에서 두 모델 모두 최대 성능을 확보하고 품질·속도·안정성·자원 비용을 비교한다. 목표 미달이라도 실측 개선은 부분 성과로 보존하며 목표를 임의로 낮추지 않는다.
+단위 tok/s. 두 GPU를 합쳐 하나의 모델을 실행하는 성적이 아니라, 동일 quant의 두 독립 에이전트가 동시에 실행되는 각 모델별 캠페인에서 A/B 각각 목표를 달성해야 한다. 변경하지 않은 G4 입력에서 TTFT 목표는 각각 85초 이하(1차 107초, 2차 95초, 추가 71초, 도전 64초). 최종 평가에서 두 모델 모두 최대 성능을 확보하고 품질·속도·안정성·자원 비용을 비교한다. 목표 미달이라도 실측 개선은 부분 성과로 보존하며 목표를 임의로 낮추지 않는다.
 
 IQ3_S는 현재 훨씬 낮은 기준선과 큰 전문가/host cache 비용 때문에 더 어려운 트랙이다. RAM 증설이나 context 축소로 목표를 우회하지 않는다. 용량/안전상 불가능한 구성은 BLOCKED로 기록하고 가능한 공통 개발은 계속한다. 혼합 A=XXS/B=S, 4개 모델 동시 로딩, layer split/TP 연구는 범위 밖이다. 두 모델 캠페인은 순차적으로 실행한다.
 
@@ -97,15 +98,15 @@ K20 실측 사례: Gemma 128K PP +29.55%, Inkling 64K TG +22.74%, Gyro 32K PP +2
 | GPU/CPU | GPU0/A cpuset 0-2,6-8; GPU1/B cpuset 3-5,9-11 |
 | GPU 정책 | 각각 150 W configured cap, SM clock 135–1245 MHz |
 | CUDA | 기존 검증된 CUDA 12.x (Stage 12 12.9.1), sm_70 |
-| 모델 | XXS 또는 S 동일 quant pair, 각각 131072 context / INT8 KV |
+| 모델 | XXS 또는 S 동일 quant pair, 각각 262144 context / INT8 KV / Vision enabled |
 | Prefill | 명시적으로 최대 8192 (bare auto 금지) |
 | Drafter | 기존 DFlash2, fallback none, 초기 spec 8/conf 0.7 |
-| Benchmark | prompt-cache 0, V100-DUAL-GATES-v1 (Phase 2 이후), 동일 모델별 파일/설정/입력 |
+| Benchmark | prompt-cache 0, V100-DUAL-GATES-v2 (Phase 2 이후), 동일 모델별 파일/설정/입력 |
 
 초기 XXS 설정 (S에도 호환 및 용량 확인 후 출발점으로 사용; 동일 설정 강제 금지):
 
 ```text
---max-context 131072 --kv int8 --kv-resident 32768
+--max-context 262144 --kv int8 --kv-resident 32768 --vision
 --prefill auto:8192 --draft dflash2 --spec 8 --draft-conf 0.7
 --draft-fallback none --prompt-cache 0 --expert-cache auto --mmap-experts
 ```
@@ -163,7 +164,7 @@ sm_70 cubin/SASS, CPUID 및 runtime dispatch, parity/oracle, register spill, scr
 
 ## 7. Phase 2 — Memory & Expert Cache (quant별 독립)
 
-세부 실행 계약: [STAGE13_PHASE2_PLAN.md](STAGE13_PHASE2_PLAN.md). M0(실환경 G-series 연동 및 메모리 계측) → M1/M2/M3 → M4(모델별 통합 및 종료). 본 세부 계획 등록은 호스트 실험 또는 운영 변경 승인이 아니다.
+세부 실행 계약: [STAGE13_PHASE2_PLAN.md](STAGE13_PHASE2_PLAN.md). M0(256K/Vision 연동 및 메모리 계측) → M1/M2/M3 → MV(Vision) → M4(모델별 통합 및 종료). 본 세부 계획 등록은 호스트 실험 또는 운영 변경 승인이 아니다.
 
 K21 방식: 메모리 배치를 먼저 확정하고 커널 개발로 이동. 공통 allocator/staging 개선은 한 번 구현.
 
@@ -171,9 +172,9 @@ K21 방식: 메모리 배치를 먼저 확정하고 커널 개발로 이동. 공
 |---|---|---|
 | S13-M1 | Dense/Expert/KV/DFlash2 및 prefill/decode scratch, allocation lifetime, 중복 버퍼 조사·재사용 | 모델별 ready/peak VRAM, cache slots, actual free, scratch burst; parity |
 | S13-M2 | 레이어별 전문가 배치, 교체, profile, prefetch | 모델별 routed mass/hit/miss, CPU work, transfer, slots; 독립 데이터로 profile 검증 |
-| S13-M3 | KV resident, mmap/pinned staging, shared page cache/private RAM 비용 균형 | INT8/128K 유지, KV hit/CPU cost, major fault, RSS/PSS/MemAvailable/PSI/swap/I/O |
+| S13-M3 | KV resident, mmap/pinned staging, shared page cache/private RAM 비용 균형 | INT8/256K 유지, KV hit/CPU cost, major fault, RSS/PSS/MemAvailable/PSI/swap/I/O |
 
-XXS hit 92% 1차/95% 도전 목표. S는 역사적 75–79%에서 실제 신규 기준선을 갱신하고 가능한 최대 hit를 확보한다(92%/95%는 탐색 목표일 뿐 합격 조건 아님). 773 MiB 여유를 전부 cache로 전환하지 않는다. S의 더 큰 shard로 인해 ready 성공만으로 실제 dual 128K 안정성을 판정하지 않는다. S6-6의 resident 24576 C2 실패 및 cache 4400 startup VRAM 실패는 동일 설정 무근거 재시도 금지. 양쪽 모델별 tensor/pack/cache footprint 확인, 독립 dual-ready/short smoke와 guard 검증. 모델별 최적 배치를 고정하되 후속 커널 scratch가 바뀌면 재확인한다. 실패 시 이전 안전 배치 또는 BLOCKED; 128K 자동 축소 금지.
+XXS hit 92% 1차/95% 도전 목표. S는 역사적 75–79%에서 실제 신규 기준선을 갱신하고 가능한 최대 hit를 확보한다(92%/95%는 탐색 목표일 뿐 합격 조건 아님). 773 MiB 여유를 전부 cache로 전환하지 않는다. S의 더 큰 shard로 인해 ready 성공만으로 실제 dual 256K 안정성을 판정하지 않는다. S6-6의 resident 24576 C2 실패 및 cache 4400 startup VRAM 실패는 동일 설정 무근거 재시도 금지. 양쪽 모델별 tensor/pack/cache footprint 확인, 독립 dual-ready/short smoke와 guard 검증. 모델별 최적 배치를 고정하되 후속 커널 scratch가 바뀌면 재확인한다. 실패 시 이전 안전 배치 또는 BLOCKED; 256K 자동 축소 금지.
 
 ## 8. Phase 3 — Volta Prefill Native Kernels (공통 개발)
 
@@ -215,26 +216,26 @@ Spec 8 초과는 실제 build max/verify coverage와 별도 검증 없이는 금
 
 커널 시간 20–50% 감소는 탐색 목표, 일률 합격선 아님. 작아도 critical path 전체에 의미 있는 개선은 보존하고 반복 비용보다 예상 효과가 작은 후보는 중단. 타이밍 noise 근처의 후보만 짧은 반복/ON-OFF 대조를 추가. 개별 후보별 G2–G4 또는 전 모델 전체 길이 반복 금지.
 
-Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출력 최대 256, dual 1회, 131072 context/INT8, 동일 quant/DFlash2/route, prompt-cache 0. 장문 Attention/KV는 실제 길이 shape의 bounded microbench 또는 별도 승인된 최소 진단만. Phase 1의 8K 진단은 역사적 결과로 보존한다. G1은 성능 점수 아님. G2–G4는 최종 후보만.
+Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출력 최대 256, dual 1회, 262144 context/INT8/Vision enabled, 동일 quant/DFlash2/route, prompt-cache 0. 장문 Attention/KV는 실제 길이 shape의 bounded microbench 또는 별도 승인된 최소 진단만. Phase 1의 8K 진단은 역사적 결과로 보존한다. G1은 성능 점수 아님. G2–G4는 최종 후보만.
 
 ## 11. Phase 5 — 통합 (모델별 recipe 분리)
 
 - **S13-C1-XXS / C1-S**: P1–P6 유효 커널 통합, short/micro.
 - **S13-C2-XXS / C2-S**: D1–D8 유효 커널 통합, short/micro.
-- **S13-C3-XXS / C3-S**: M1–M3 각 모델별 최적 배치 + C1/C2 결합. VRAM/scratch/expert slots, dispatch 충돌, RAM/CPU 경합 및 power/clock 검증. 필요시 짧은 ablation.
+- **S13-C3-XXS / C3-S**: M1–M3/MV 각 모델별 최적 배치와 Vision + C1/C2 결합. VRAM/scratch/expert slots, dispatch 충돌, RAM/CPU 경합 및 power/clock 검증. 필요시 짧은 ablation.
 - C1/C2 개별 공식 장문 반복 없음. C3는 각 모델의 최종 통합 후보 G1 및 필요한 Micro/Parity로 선별. 동일 final build/recipe/workload/telemetry에서 G1 조건을 충족하면 F1의 G1으로 승계한다. G2–G4는 F1에서만 실행한다.
 - 공통 패치가 한 모델에서만 이득이면 quant/shape guard로 분리. 두 개의 최종 recipe 및 하나의 공통 엔진을 우선 유지한다. 공통화가 손실을 유발하면 근거를 기록하고 성능을 우선한다.
 
 ## 12. Phase 6 — 최종 성능 검증
 
-**S13-F1-XXS / S13-F1-S**: 각 quant별 최종 후보 1개만 [V100-DUAL-GATES-v1](BENCHMARK_PROTOCOL.md)로 검증한다. 같은 quant의 독립 dual agents, max context 131072, INT8, prompt-cache 0, prefill 최대 8192, 실제 DFlash2/no fallback, fresh processes.
+**S13-F1-XXS / S13-F1-S**: 각 quant별 최종 후보 1개만 [V100-DUAL-GATES-v2](BENCHMARK_PROTOCOL.md)로 검증한다. 같은 quant의 독립 dual agents, max context 262144, INT8, Vision enabled, prompt-cache 0, prefill 최대 8192, 실제 DFlash2/no fallback, fresh processes.
 
 | Quant | G1 (1K / 최대 256) | G2 (32K / 4K) | G3 (64K / 4K) | G4 (124K / 4K) |
 |---|---:|---:|---:|---:|
 | XXS final | 1회 | 3회 | 3회 | 3회 |
 | S final | 1회 | 3회 | 3회 | 3회 |
 
-총 20개 유효 dual batch (각 quant G1 승계 가능). G2/G3 actual input 32768/65536; G4 nominal 126976, 실제 126968 (Strata 8 internal cells). G2–G4 실제 output 4096 필수, early EOS/fit/invalid/partial은 비채점 보존, 자동 retry 금지. 원래 C2 workload와 길이/출력 계약이 다르므로 기존 실측은 역사적 참고값만 사용한다. 신규 공식 기준선 재실행을 자동으로 추가하지 않는다.
+총 20개 유효 dual batch (각 quant G1 승계 가능). G2/G3 actual input 32768/65536; G4 nominal 126976, 실제 126968 (v1의 8-cell 여유를 포함한 고정 입력, v2에서도 증가시키지 않음). G2–G4 실제 output 4096 필수, early EOS/fit/invalid/partial은 비채점 보존, 자동 retry 금지. 원래 C2 workload와 길이/출력 계약이 다르므로 기존 실측은 역사적 참고값만 사용한다. 신규 공식 기준선 재실행을 자동으로 추가하지 않는다.
 
 각 quant의 G2/G3/G4에서 A/B별 3회 유효 중앙값을 보고하고, 특히 G4에서 A/B 각각 PP≥1500/TG≥60/TTFT≤85s 평가. 실제 동시 decode 구간 및 합산 throughput을 계측하고 solo tail 성능과 구분한다. peak-only 성과를 목표 충족으로 취급하지 않는다.
 
@@ -244,7 +245,7 @@ Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출�
 
 **S13-F2-XXS / F2-S**: 기존 Stage 12 long-context anchor recall, coding exec, JSON schema, determinism/stop, tool calls, DFlash2 actual verify/fallback, expert routing, no garbled/NaN. 각 quant의 동등한 reference와 비교하고 신규 rounding/fusion은 고정 입력 logits, KL 및 필요한 perplexity 등 oracle 검증; tolerances를 결과 보기 전에 정의. XXS tail=7 품질 보존; S는 별도 검증된 route 품질 보존, exact route reference로 추가 회귀 분리. XXS와 S 간 품질 차이는 동일 prompt/seed/task/출력 예산에서 별도 평가(코딩/추론/long recall/tool/JSON), quant 이름만으로 S 우위 확정 금지. 품질 테스트 실패한 모델은 속도 PASS와 별개로 운영 미채택.
 
-**S13-F3-XXS / F3-S**: 최종 후보만 dual long/multi-turn, restart/health, VRAM/RAM 누수, DFlash2, API compatibility, S12-C1T rollback 확인. 고정 8h soak 및 128K 10회 반복 삭제; 변경 위험/증거에 따라 최소 필요한 안정성 검증 선택, 장시간 부하 별도 승인. 하나의 모델 실패로 다른 모델의 유효 연구 성과 폐기 금지.
+**S13-F3-XXS / F3-S**: 최종 후보만 dual long/multi-turn, restart/health, VRAM/RAM 누수, DFlash2, API compatibility, S12-C1T rollback 확인. 추가 필수 비채점 검증은 [Phase 2 계획](STAGE13_PHASE2_PLAN.md)의 V1–V6/L1–L4 (실제 이미지 입력/동시/혼합, 256K 경계/recall/dual stability). G5 추가 없음. 고정 8h soak 및 128K 10회 반복 삭제; 변경 위험/증거에 따라 최소 필요한 안정성 검증 선택, 장시간 부하 별도 승인. 하나의 모델 실패로 다른 모델의 유효 연구 성과 폐기 금지.
 
 최종 보고서에 두 모델별 PP/TG/TTFT, 실제 동시 성능, 품질 점수, 메모리/안전/전성비와 유지보수 난도를 나란히 제시. 목표 미달/불가 원인 명시. 운영은 현행 XXS 그대로 유지하며 최종 사용자 승인 후에만 모델/recipe 승격. S 모델의 canonical Qwen-shaped name 및 API alias 유지 가능성을 검증하되 기존 IDs/포트 변경 금지.
 
@@ -254,7 +255,7 @@ Phase 2 이후 short 기능 검증은 공통 G1: post-template 입력 1024, 출�
 |---|---|---|
 | 0 | A0/A1 | 소스/단위/Parity |
 | 1 | P0-XXS/P0-S, U1/U2 | short profiling / 필요한 장문 진단 |
-| 2 | M1–M3 (공통 구현, XXS/S recipe) | memory/micro/parity/G1 |
+| 2 | M0/M1–M3/MV/M4 (공통 구현, XXS/S recipe) | 256K memory/vision/micro/parity/G1 |
 | 3 | P1–P6 (공통) | Micro/Parity, 유효 후보 G1 |
 | 4 | D1–D8 (공통) | Micro/Parity, 유효 후보 G1 |
 | 5 | C1/C2/C3-XXS 및 -S | Micro/Parity/G1; 최종 후보 선별 |
@@ -275,7 +276,7 @@ docs/STAGE13_PROGRESS.md
 docs/STAGE13_FINAL_REVIEW.md
 docker/patches/stage13-{m,p,d}*.patch
 bench/stage13-candidates.json
-bench/workloads/v100-gates-v1.json (공통 계약; 별도 matrix 중복 금지)
+bench/workloads/v100-gates-v2.json (공통 계약; v1 보존)
 artifacts/stage13-results-YYYYMMDD/
   profiling/{xxs,s}/
   microbenchmarks/
@@ -295,4 +296,4 @@ patch별 source SHA/license, 함수, 실제 quant/shape, latency, parity, 실제
 - 자체 P100 [K19 manifest](https://github.com/loopwhile/nvidia-tesla-p100-x2-llm/blob/d14190f5103ed6cd2ab8140946a2e9d18f2856a4/patches/k19/manifest.json), [K19 report](https://github.com/loopwhile/nvidia-tesla-p100-x2-llm/blob/d14190f5103ed6cd2ab8140946a2e9d18f2856a4/reports/x2/K19_RESEARCH_REPORT.md), [K20 final](https://github.com/loopwhile/nvidia-tesla-p100-x2-llm/blob/d14190f5103ed6cd2ab8140946a2e9d18f2856a4/reports/x2/K20_PASCAL_NATIVE_RESEARCH_REPORT.md), [K20-B2 audit](https://github.com/loopwhile/nvidia-tesla-p100-x2-llm/blob/d14190f5103ed6cd2ab8140946a2e9d18f2856a4/reports/x2/K20_B2_PHASE1_AUDIT_REPORT.md), [K21 plan](https://github.com/loopwhile/nvidia-tesla-p100-x2-llm/blob/d14190f5103ed6cd2ab8140946a2e9d18f2856a4/docs/x2/K21_LONG_CONTEXT_PREFILL_RESEARCH.md).
 - 외부 [P100 Qwen3.8 patch](https://github.com/zzzprojectpage/P100-Strata-Special-Kernels/blob/4b921cac67a7cc0e883516bde07c5db7e1838c70/smart-iq3s/strata-0.2.11-p100.patch), [Swift DFlash2 A/B](https://github.com/zzzprojectpage/P100-Strata-Special-Kernels/blob/4b921cac67a7cc0e883516bde07c5db7e1838c70/smart-iq3s/notes/Swift-1.5-DFlash2-AB.md), [Strata v0.2.27](https://github.com/Niko1221/Strata/releases/tag/v0.2.27).
 
-**최종 원칙: 두 모델을 대상으로 공통 Volta 커널을 한 번 개발하고, 각 모델의 실제 양자화 및 메모리 병목을 따로 최적화하여 V100 한 장당 가능한 최고 성능과 품질을 검증한다. 기존 128K ×2 운영과 안전 계약은 유지한다.**
+**최종 원칙: 두 모델을 대상으로 공통 Volta 커널을 한 번 개발하고, 각 모델의 실제 양자화 및 메모리 병목을 따로 최적화하여 V100 한 장당 가능한 최고 성능과 품질을 검증한다. 기존 128K ×2 운영과 안전 계약은 유지하며 별도 승격 후 256K ×2 + Vision을 목표로 한다.**
